@@ -19,6 +19,18 @@ pinned: false
 
 </div>
 
+## Problem statement
+
+Legal, finance and compliance teams spend hours searching long contracts and invoices for one clause, date or
+amount, and general chatbots answer confidently without saying where the answer came from, or invent one.
+
+## Solution
+
+docIQ turns uploaded documents into a searchable knowledge base. It parses, chunks and embeds them, retrieves
+the right passages (vector or hybrid search), and answers only from those passages with citations. If the
+documents do not cover the question, it refuses instead of guessing. It also extracts risks and key clauses
+automatically.
+
 ## ✨ Highlights
 
 - Parse, chunk and embed documents; vector or hybrid retrieval
@@ -273,6 +285,14 @@ overall accuracy and writes `eval/results/gate-tuning.json`. It is now the app d
 | POST | `/api/query` | `{ workspaceId, question }` → answer + citations |
 | GET | `/api/workspaces/:id/history` | query log |
 
+## Tech stack
+
+JavaScript, Node.js, Express, MongoDB (Mongoose), Redis + BullMQ (ingestion jobs), Chroma (vector store),
+pdf-parse and mammoth (PDF/DOCX), Gemini / Groq / OpenAI-compatible LLMs, Next.js front end, Docker.
+
+
 ---
 
 <div align="center"><sub>Built by <a href="https://github.com/Mokshitsharma">Mokshit Sharma</a> · <a href="https://mokshitsharma27.vercel.app/">Portfolio</a> · <a href="https://www.linkedin.com/in/mokshit-sharma-75b5ab305">LinkedIn</a></sub></div>
+
+<!-- 8-layer -->
