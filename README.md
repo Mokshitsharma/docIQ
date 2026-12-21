@@ -31,6 +31,16 @@ the right passages (vector or hybrid search), and answers only from those passag
 documents do not cover the question, it refuses instead of guessing. It also extracts risks and key clauses
 automatically.
 
+## 🎬 Demo video
+
+[![docIQ demo video: click to play](media/docIQ_demo_thumb.jpg)](media/docIQ_demo.mp4)
+
+92-second walkthrough (Hindi voiceover): the problem, how docIQ answers with page citations, a live demo on the
+deployed app (cited answers, the source passage behind a citation, and a refusal for an off-topic question) and the
+live link. Click the image to play, or [download the MP4](https://github.com/Mokshitsharma/docIQ/raw/main/media/docIQ_demo.mp4).
+
+**Try it live:** https://doc-iq-rose.vercel.app (a sample contract is loaded)
+
 ## ✨ Highlights
 
 - Parse, chunk and embed documents; vector or hybrid retrieval
