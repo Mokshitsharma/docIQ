@@ -1,4 +1,4 @@
-﻿# Deploy docIQ for free: Render + Vercel + MongoDB Atlas
+# Deploy docIQ for free: Render + Vercel + MongoDB Atlas
 
 Backend: Render free web service (Docker), from `render.yaml`.
 Frontend: Vercel Hobby (free). It forwards `/api/*` to Render, so no CORS setup is needed.
