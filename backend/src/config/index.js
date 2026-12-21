@@ -26,6 +26,8 @@ export const config = {
     globalPerIp: num(process.env.RATE_LIMIT_GLOBAL, 300),
     queryPerTenant: num(process.env.RATE_LIMIT_QUERY, 30),
     uploadPerTenant: num(process.env.RATE_LIMIT_UPLOAD, 10),
+    // Workspace creation per IP per hour (0 = no limit beyond the global one).
+    workspaceCreatePerIpPerHour: num(process.env.RATE_LIMIT_WORKSPACE_CREATE, 0),
   },
 
   uploads: {
@@ -54,6 +56,11 @@ export const config = {
     maxDocsPerWorkspace: num(process.env.QUOTA_MAX_DOCS, 200),
     maxQueriesPerDay: num(process.env.QUOTA_MAX_QUERIES_PER_DAY, 2000),
     llmDailyBudgetUsd: num(process.env.LLM_DAILY_BUDGET_USD, 1),
+    // Across all workspaces: once today's total LLM spend reaches this, every answer degrades to extractive.
+    // 0 = no global cap.
+    llmGlobalDailyBudgetUsd: num(process.env.LLM_GLOBAL_DAILY_BUDGET_USD, 0),
+    // New workspaces per UTC day across the whole service (0 = unlimited).
+    maxWorkspacesPerDay: num(process.env.QUOTA_MAX_WORKSPACES_PER_DAY, 0),
   },
 
   cache: {

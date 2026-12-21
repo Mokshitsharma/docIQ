@@ -46,6 +46,13 @@ test('pdf: text extracted, page count reported', async () => {
   assert.equal(r.ocrUsed, false);
 });
 
+test('pdf: each page keeps its own page number (citations point at the right page)', async () => {
+  const r = await parseDocument(makePdf(['Alpha clause on page one', 'Beta clause on page two', 'Gamma clause on page three']), 'pdf', LIMITS);
+  assert.deepEqual(r.pages.map((p) => p.pageNumber), [1, 2, 3]);
+  assert.match(r.pages[1].text, /Beta clause/);
+  assert.match(r.pages[2].text, /Gamma clause/);
+});
+
 test('pdf: more pages than the limit → 413 too_many_pages (PDF bomb guard)', async () => {
   const pdf = makePdf(['a', 'b', 'c']);
   await assert.rejects(parseDocument(pdf, 'pdf', { ...LIMITS, maxPdfPages: 2 }), (e) => e.status === 413 && e.code === 'too_many_pages');
