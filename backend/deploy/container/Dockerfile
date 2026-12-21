@@ -14,8 +14,11 @@ COPY package.json package-lock.json* ./
 RUN npm ci
 
 COPY . .
-# Download the MongoDB binary at build time so startup is fast.
-RUN node -e "import('mongodb-memory-server').then(async (m) => { const s = await m.MongoMemoryServer.create(); await s.stop(); })" \
+# Prefetch the in-memory MongoDB binary for demo mode (only used when MONGO_URI is unset).
+# Best effort: the build must not fail here (Render's builder failed on it), because a deploy
+# with MONGO_URI (MongoDB Atlas) never starts it.
+RUN (node -e "import('mongodb-memory-server').then(async (m) => { const s = await m.MongoMemoryServer.create(); await s.stop(); })" \
+      || echo "mongodb-memory-server prefetch skipped: set MONGO_URI") \
     && mkdir -p uploads && chown -R node /app
 
 ENV NODE_ENV=production PORT=7860 USE_QUEUE=false VECTOR_STORE=memory \
