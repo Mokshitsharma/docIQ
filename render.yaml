@@ -1,5 +1,5 @@
-# Render Blueprint: public demo of the docIQ API on the free plan (steps: docs/RENDER_DEPLOY.md).
-# Render → New → Blueprint → pick this repo. Local embeddings and extractive answers, so it fits
+﻿# Render Blueprint: public demo of the docIQ API on the free plan (steps: docs/RENDER_DEPLOY.md).
+# Render â†’ New â†’ Blueprint â†’ pick this repo. Local embeddings and extractive answers, so it fits
 # 512 MB and needs no paid key. Set MONGO_URI (MongoDB Atlas M0) so data survives restarts; without
 # it an in-memory database seeded with a sample contract is used. Add GROQ_API_KEY and set
 # LLM_PROVIDER=groq for written answers. The Next.js frontend goes on Vercel with
@@ -9,7 +9,7 @@ services:
     name: dociq-api
     runtime: docker
     plan: free
-    branch: hardening-gaps
+    branch: main
     rootDir: backend
     dockerfilePath: ./deploy/container/Dockerfile
     dockerContext: .

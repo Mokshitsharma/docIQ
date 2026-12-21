@@ -1,4 +1,4 @@
-# Deploy docIQ for free: Render + Vercel + MongoDB Atlas
+﻿# Deploy docIQ for free: Render + Vercel + MongoDB Atlas
 
 Backend: Render free web service (Docker), from `render.yaml`.
 Frontend: Vercel Hobby (free). It forwards `/api/*` to Render, so no CORS setup is needed.
@@ -14,7 +14,7 @@ Without `MONGO_URI` the API still starts with an in-memory database, but uploads
 
 ## 2. Backend: Render
 
-1. render.com -> New -> **Blueprint** -> pick `Mokshitsharma/docIQ`. It reads `render.yaml` (branch `hardening-gaps`, free plan).
+1. render.com -> New -> **Blueprint** -> pick `Mokshitsharma/docIQ`. It reads `render.yaml` (branch `main`, free plan).
 2. When asked, set `MONGO_URI` to the Atlas string. Leave `GROQ_API_KEY` empty for extractive answers (no key needed). `DEMO_WORKSPACE_KEY` is generated.
 3. Wait for the build (about 5-10 minutes). Check `https://<service>.onrender.com/api/workspaces/demo` returns the demo workspace.
 
@@ -24,7 +24,7 @@ For written answers: set `GROQ_API_KEY` and `LLM_PROVIDER=groq` in the service's
 
 1. vercel.com -> Add New Project -> import `Mokshitsharma/docIQ`, **Root Directory `frontend`**.
 2. Environment variable: `BACKEND_URL` = `https://<service>.onrender.com`
-3. Settings -> Git -> Production Branch: `hardening-gaps`. Deploy.
+3. Deploy (production branch `main`).
 
 ## Free-tier behaviour
 
