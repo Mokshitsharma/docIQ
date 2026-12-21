@@ -19,7 +19,11 @@ RUN node -e "import('mongodb-memory-server').then(async (m) => { const s = await
     && mkdir -p uploads && chown -R node /app
 
 ENV NODE_ENV=production PORT=7860 USE_QUEUE=false VECTOR_STORE=memory \
-    EMBEDDING_PROVIDER=local LLM_PROVIDER=extractive SEED_DEMO=true
+    EMBEDDING_PROVIDER=local LLM_PROVIDER=extractive SEED_DEMO=true \
+    UPLOAD_MAX_BYTES=5242880 UPLOAD_MAX_PDF_PAGES=100 UPLOAD_PARSE_MAX_HEAP_MB=192 \
+    QUOTA_MAX_DOCS=20 QUOTA_MAX_QUERIES_PER_DAY=300 \
+    TRUST_PROXY=1 RATE_LIMIT_WORKSPACE_CREATE=5 QUOTA_MAX_WORKSPACES_PER_DAY=50 \
+    LLM_DAILY_BUDGET_USD=0.1 LLM_GLOBAL_DAILY_BUDGET_USD=0.5
 # The node image's "node" user is uid 1000, which Spaces expect.
 USER node
 EXPOSE 7860

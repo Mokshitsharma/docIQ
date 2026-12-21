@@ -8,6 +8,7 @@ backend/uploads/
 dist/
 coverage/
 .DS_Store
+
 # Security hardening
 .env*
 !.env.example
@@ -32,6 +33,3 @@ build/
 *.zip
 .idea/
 .vscode/
-
-# private working notes
-brain/
