@@ -56,6 +56,16 @@ export function createApp() {
       storage: config.storage.driver,
     });
   app.get('/health', health);
+  // Landing for people who open the API URL in a browser.
+  app.get('/', (_req, res) =>
+    res.json({
+      name: 'docIQ API',
+      about: 'Upload documents, ask questions, get answers cited to the source passage.',
+      health: '/health',
+      demo: '/api/workspaces/demo',
+      code: 'https://github.com/Mokshitsharma/docIQ',
+    })
+  );
   app.get('/livez', (_req, res) => res.json({ ok: true }));
   app.get('/readyz', async (_req, res) => {
     const mongo = mongoose.connection.readyState === 1;
