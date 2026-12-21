@@ -7,7 +7,7 @@ import { queryCoverage } from './coverage.js';
 import { buildPrompt, filterAnswer } from './promptSafety.js';
 import config from '../../config/index.js';
 import { answerCache, answerKey, singleFlight } from '../cache/index.js';
-import { chargeQuery, budgetExceeded, estimateCostUsd, recordLlmCost } from './usage.js';
+import { chargeQuery, budgetExceeded, globalBudgetExceeded, estimateCostUsd, recordLlmCost } from './usage.js';
 import { redactPII } from '../../utils/pii.js';
 
 export const SYSTEM_PROMPT = `You are DocIQ, a document-grounded assistant.
@@ -70,7 +70,7 @@ async function computeAnswer({ workspace, question, settings: s, usage, onRetrie
 
   // LLM cost budget: once a tenant's daily budget is spent, degrade to the free extractive provider.
   const wanted = s.llmProvider || config.llmProvider;
-  const overBudget = wanted !== 'extractive' && budgetExceeded(usage);
+  const overBudget = wanted !== 'extractive' && (budgetExceeded(usage) || (await globalBudgetExceeded()));
   const llm = getLLMProvider(overBudget ? 'extractive' : wanted);
   const out = await generateGroundedAnswer({
     question,

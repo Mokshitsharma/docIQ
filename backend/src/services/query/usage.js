@@ -44,6 +44,14 @@ export async function chargeQuery(workspaceId) {
 
 export const budgetExceeded = (row) => (row?.llmCostUsd || 0) >= config.quotas.llmDailyBudgetUsd;
 
+/** True when today's LLM spend across all workspaces has reached LLM_GLOBAL_DAILY_BUDGET_USD (0 = no cap). */
+export async function globalBudgetExceeded() {
+  const cap = config.quotas.llmGlobalDailyBudgetUsd;
+  if (!cap) return false;
+  const [agg] = await Usage.aggregate([{ $match: { day: today() } }, { $group: { _id: null, total: { $sum: '$llmCostUsd' } } }]);
+  return (agg?.total || 0) >= cap;
+}
+
 export async function recordLlmCost(workspaceId, costUsd) {
   if (!costUsd) return;
   await Usage.updateOne({ workspaceId, day: today() }, { $inc: { llmCalls: 1, llmCostUsd: costUsd } }, { upsert: true });

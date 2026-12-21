@@ -91,13 +91,25 @@ async function parsePdf(buf, limits) {
   // `max` caps how many pages pdf.js renders, so an oversized PDF costs at most maxPdfPages pages of work.
   // Pass a plain Uint8Array copy: pdf.js 1.10 misreads small Node Buffers in this ESM process
   // ("bad XRef entry" on valid PDFs; covered by test/parser.test.js).
-  const data = await pdfParse(new Uint8Array(buf), { max: limits.maxPdfPages + 1 });
+  // pdf-parse joins all pages into one string with no page marker, so collect each page's text
+  // in its own render callback (same line-joining rule as pdf-parse's default renderer).
+  const pageTexts = [];
+  const pagerender = (pageData) =>
+    pageData.getTextContent({ normalizeWhitespace: false, disableCombineTextItems: false }).then((tc) => {
+      let lastY;
+      let text = '';
+      for (const item of tc.items) {
+        text += lastY === undefined || lastY === item.transform[5] ? item.str : `\n${item.str}`;
+        lastY = item.transform[5];
+      }
+      pageTexts[pageData.pageIndex] = text;
+      return text;
+    });
+  const data = await pdfParse(new Uint8Array(buf), { max: limits.maxPdfPages + 1, pagerender });
   if ((data.numpages || 0) > limits.maxPdfPages) {
     throw new UploadError(`PDF has ${data.numpages} pages (limit ${limits.maxPdfPages})`, 413, 'too_many_pages');
   }
-  const rawPages = (data.text || '').split('\f');
-  const pages = rawPages
-    .map((t, i) => ({ pageNumber: i + 1, text: t.replace(/\s+\n/g, '\n').trim() }))
+  const pages = Array.from(pageTexts, (t, i) => ({ pageNumber: i + 1, text: (t || '').replace(/\s+\n/g, '\n').trim() }))
     .filter((p) => p.text.length > 0);
   return {
     pages: pages.length ? pages : [{ pageNumber: 1, text: (data.text || '').trim() }],

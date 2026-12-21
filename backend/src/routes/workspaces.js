@@ -6,6 +6,7 @@ import QueryLog from '../models/QueryLog.js';
 import { asyncH } from '../middleware/error.js';
 import config from '../config/index.js';
 import { generateKey, hashKey, requireWorkspaceParam } from '../middleware/workspaceAuth.js';
+import { workspaceCreateLimiter } from '../middleware/rateLimit.js';
 
 const router = Router();
 
@@ -13,10 +14,22 @@ const router = Router();
 // POST /api/workspaces
 router.post(
   '/',
+  workspaceCreateLimiter,
   asyncH(async (req, res) => {
     const { name, ownerId } = req.body || {};
     if (typeof name !== 'string' || !name.trim() || name.length > 200) {
       return res.status(400).json({ error: 'name is required (string, max 200 chars)' });
+    }
+    const dayCap = config.quotas.maxWorkspacesPerDay;
+    if (dayCap > 0) {
+      const now = new Date();
+      const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+      const createdToday = await Workspace.countDocuments({ createdAt: { $gte: dayStart }, isDemo: { $ne: true } });
+      if (createdToday >= dayCap) {
+        const retryAfterSec = Math.ceil((dayStart.getTime() + 86_400_000 - now.getTime()) / 1000);
+        res.set('Retry-After', String(retryAfterSec));
+        return res.status(429).json({ error: `daily workspace limit reached (${dayCap}); try the demo workspace`, retryAfterSec });
+      }
     }
     const accessKey = generateKey();
     const ws = await Workspace.create({

@@ -27,6 +27,7 @@ const stores = {
   global: await makeStore('rl:global:'),
   query: await makeStore('rl:query:'),
   upload: await makeStore('rl:upload:'),
+  workspaceCreate: await makeStore('rl:wscreate:'),
 };
 
 const common = {
@@ -48,3 +49,13 @@ export const queryLimiter = rateLimit({
 });
 
 export const uploadLimiter = rateLimit({ ...common, limit: config.rateLimit.uploadPerTenant, store: stores.upload, keyGenerator: ipKey });
+
+/** POST /api/workspaces per IP per hour; skipped when RATE_LIMIT_WORKSPACE_CREATE is 0. */
+export const workspaceCreateLimiter = rateLimit({
+  ...common,
+  windowMs: 60 * 60 * 1000,
+  limit: config.rateLimit.workspaceCreatePerIpPerHour || 1,
+  skip: () => !config.rateLimit.workspaceCreatePerIpPerHour,
+  store: stores.workspaceCreate,
+  keyGenerator: ipKey,
+});
