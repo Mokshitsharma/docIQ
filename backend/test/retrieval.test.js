@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BM25Index, bm25Tokenize } from '../src/services/retrieval/bm25.js';
-import { rankCandidates } from '../src/services/retrieval/retriever.js';
+import { rankCandidates, rankBm25 } from '../src/services/retrieval/retriever.js';
 import { generateGroundedAnswer, REFUSAL } from '../src/services/query/answerer.js';
 import { ExtractiveProvider } from '../src/services/llm/extractive.js';
 
@@ -25,6 +25,19 @@ test('bm25 ranks the lexically matching document first', () => {
 test('bm25 rare terms get higher idf than common ones', () => {
   const idx = new BM25Index(['invoice alpha', 'invoice beta', 'invoice gamma']);
   assert.ok(idx.idf('alpha') > idx.idf('invoice'));
+});
+
+test('bm25 confidence: a good match in a one-document workspace is not pushed below the refusal threshold', () => {
+  const idx = new BM25Index([texts[1]]);
+  const [top] = rankBm25('What is the overall limitation cap when parties terminate?', idx);
+  assert.ok(top.score >= 0.15 && top.score <= 1, `score ${top.score}`);
+  assert.deepEqual(rankBm25('zebra', idx), []);
+});
+
+test('bm25 in a short document: unmatched chunks fill the list, so the coverage gate sees the same chunks as with vector search', () => {
+  const idx = new BM25Index(texts);
+  assert.deepEqual(rankBm25('terminate for convenience', idx).map((r) => r.index), [1, 0, 2]);
+  assert.equal(rankBm25('terminate for convenience', idx, 2).length, 2);
 });
 
 test('rankCandidates: hybrid can reorder vector ties by keyword overlap', () => {

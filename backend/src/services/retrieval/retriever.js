@@ -88,10 +88,19 @@ async function retrieveWithIndex(question, kw, { workspaceId, topK, strategy, em
     .map((r) => ({ ...byId.get(kw.ids[r.index]), score: Number(r.score.toFixed(4)) }));
 }
 
-/** Top-k by BM25. Score = share of the query's maximum possible BM25 score, in [0,1]. Shared with the eval. */
+/**
+ * Top-k by BM25. Score = share of the query's maximum possible BM25 score, in [0,1]. Shared with the eval.
+ * If some chunks match but fewer than topK, chunks without a match fill up the list (score 0), as in
+ * vector search: the coverage gate weighs words over the retrieved chunks, and with a single chunk of a
+ * short document it would refuse questions that chunk answers.
+ */
 export function rankBm25(question, index, topK = 5) {
   const max = index.maxScore(question) || 1;
-  return index.search(question, topK).map((r) => ({ index: r.index, score: clamp01(r.score / max) }));
+  const ranked = index.search(question, topK).map((r) => ({ index: r.index, score: clamp01(r.score / max) }));
+  if (!ranked.length) return [];
+  const matched = new Set(ranked.map((r) => r.index));
+  for (let i = 0; i < index.N && ranked.length < topK; i++) if (!matched.has(i)) ranked.push({ index: i, score: 0 });
+  return ranked;
 }
 
 /**
