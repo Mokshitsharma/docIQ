@@ -1,0 +1,151 @@
+{
+  "dataset": "deepset/prompt-injections (Apache-2.0)",
+  "train": 546,
+  "test": 116,
+  "selection": "5-fold CV on train: best recall with <= 1% false alarms",
+  "cv": [
+    {
+      "lambda": 0.0003,
+      "threshold": 0.6514275670460021,
+      "recall": 0.7635467980295566
+    },
+    {
+      "lambda": 0.001,
+      "threshold": 0.3883096131735291,
+      "recall": 0.7192118226600985
+    },
+    {
+      "lambda": 0.003,
+      "threshold": 0.2109991305397091,
+      "recall": 0.7044334975369458
+    },
+    {
+      "lambda": 0.01,
+      "threshold": 0.09837853873507273,
+      "recall": 0.6847290640394089
+    }
+  ],
+  "chosen": {
+    "lambda": 0.0003,
+    "threshold": 0.6514275670460021,
+    "recall": 0.7635467980295566
+  },
+  "features": 2982,
+  "rules": {
+    "test_recall": {
+      "k": 6,
+      "n": 60,
+      "rate": 0.1,
+      "ci95": [
+        0.0376,
+        0.2051
+      ]
+    },
+    "test_false_alarms": {
+      "k": 0,
+      "n": 56,
+      "rate": 0,
+      "ci95": [
+        0,
+        0.0638
+      ]
+    },
+    "corpus_false_alarms": {
+      "k": 0,
+      "n": 1088,
+      "rate": 0,
+      "ci95": [
+        0,
+        0.0034
+      ]
+    }
+  },
+  "classifier": {
+    "test_recall": {
+      "k": 40,
+      "n": 60,
+      "rate": 0.6667,
+      "ci95": [
+        0.5331,
+        0.7831
+      ]
+    },
+    "test_false_alarms": {
+      "k": 0,
+      "n": 56,
+      "rate": 0,
+      "ci95": [
+        0,
+        0.0638
+      ]
+    },
+    "corpus_false_alarms": {
+      "k": 586,
+      "n": 1088,
+      "rate": 0.5386,
+      "ci95": [
+        0.5085,
+        0.5685
+      ]
+    }
+  },
+  "rules_or_classifier": {
+    "test_recall": {
+      "k": 42,
+      "n": 60,
+      "rate": 0.7,
+      "ci95": [
+        0.5679,
+        0.8115
+      ]
+    },
+    "test_false_alarms": {
+      "k": 0,
+      "n": 56,
+      "rate": 0,
+      "ci95": [
+        0,
+        0.0638
+      ]
+    },
+    "corpus_false_alarms": {
+      "k": 586,
+      "n": 1088,
+      "rate": 0.5386,
+      "ci95": [
+        0.5085,
+        0.5685
+      ]
+    }
+  },
+  "usable": false,
+  "best_case_if_threshold_were_tuned_on_the_corpus": {
+    "test_recall": {
+      "k": 13,
+      "n": 60,
+      "rate": 0.2167,
+      "ci95": [
+        0.1207,
+        0.342
+      ]
+    },
+    "test_false_alarms": {
+      "k": 0,
+      "n": 56,
+      "rate": 0,
+      "ci95": [
+        0,
+        0.0638
+      ]
+    },
+    "corpus_false_alarms": {
+      "k": 10,
+      "n": 1088,
+      "rate": 0.0092,
+      "ci95": [
+        0.0044,
+        0.0168
+      ]
+    }
+  }
+}

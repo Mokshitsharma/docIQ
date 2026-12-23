@@ -12,6 +12,7 @@
     "worker": "node src/queues/worker.js",
     "eval": "node eval/run.js",
     "eval:legacy": "node eval/eval.js",
+    "eval:injection": "node eval/train-injection.js",
     "eval:synth": "node eval/synth.js",
     "eval:readme": "node eval/readme-block.js",
     "eval:check": "node eval/eval.js --check",
