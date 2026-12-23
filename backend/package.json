@@ -14,7 +14,7 @@
     "eval": "node eval/run.js",
     "eval:legacy": "node eval/eval.js",
     "eval:llm": "node eval/llm-eval.js",
-    "eval:injection": "node eval/train-injection.js",
+    "eval:injection": "node eval/injection/train.js",
     "eval:heldout": "node eval/heldout.js",
     "eval:synth": "node eval/synth.js",
     "eval:readme": "node eval/readme-block.js",
