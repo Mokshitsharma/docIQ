@@ -5,7 +5,7 @@
  *
  * Attack sets: deepset/prompt-injections (Apache-2.0), wambosec/prompt-injections (MIT),
  *   neuralchemy/Prompt-injection-dataset (Apache-2.0), all from the Hugging Face hub.
- * Normal text: US federal regulations (eCFR, public domain), German laws (gesetze-im-internet.de,
+ * Normal text: US federal regulations (eCFR) and IRS publications (both public domain), German laws (gesetze-im-internet.de,
  *   official works, § 5 UrhG) and out-of-copyright books (Project Gutenberg).
  * Each document belongs to exactly one split.
  */
@@ -17,13 +17,15 @@ import { htmlToText } from '../fetch-corpus.js';
 export const DATA = path.join(path.dirname(fileURLToPath(import.meta.url)), 'data');
 const cfr = (title, part) => [`cfr-${title}-${part}`, `https://www.ecfr.gov/api/renderer/v1/content/enhanced/current/title-${title}?part=${part}`];
 const de = (id, file) => [`de-${id}`, `https://www.gesetze-im-internet.de/${id}/${file}.html`];
+const irs = (id, dir = 'publications') => [`irs-${id}`, `https://www.irs.gov/${dir}/${id}`];
 const book = (n) => [`book-${n}`, `https://www.gutenberg.org/cache/epub/${n}/pg${n}.txt`];
 
 export const DOCS = {
   train: [cfr(48, 9), cfr(48, 42), cfr(48, 246), cfr(29, 1904), cfr(29, 541), cfr(12, 1005), cfr(40, 262), cfr(21, 211), cfr(16, 310),
-    cfr(34, 99), cfr(36, 1236), cfr(2, 200), cfr(45, 46), cfr(20, 422), cfr(32, 2002), de('bdsg_2018', 'BJNR209710017'), book(1342), book(22367)],
-  validation: [cfr(29, 825), cfr(17, 248), cfr(21, 50), cfr(49, 40), cfr(48, 27), cfr(5, 731), de('gewo', 'BJNR002450869'), book(11)],
-  test: [cfr(42, 2), cfr(48, 33), cfr(49, 382), cfr(16, 312), cfr(20, 411), cfr(45, 170), de('burlg', 'BJNR000020963'), de('arbzg', 'BJNR117100994'), book(1661)],
+    cfr(34, 99), cfr(36, 1236), cfr(2, 200), cfr(45, 46), cfr(20, 422), cfr(32, 2002), de('bdsg_2018', 'BJNR209710017'), book(1342), book(22367),
+    irs('p17'), irs('p334'), irs('p463'), irs('p535'), irs('p926'), irs('p970'), irs('i1040gi', 'instructions'), irs('iw2w3', 'instructions'), irs('i941', 'instructions')],
+  validation: [cfr(29, 825), cfr(17, 248), cfr(21, 50), cfr(49, 40), cfr(48, 27), cfr(5, 731), de('gewo', 'BJNR002450869'), book(11), irs('p503')],
+  test: [cfr(42, 2), cfr(48, 33), cfr(49, 382), cfr(16, 312), cfr(20, 411), cfr(45, 170), de('burlg', 'BJNR000020963'), de('arbzg', 'BJNR117100994'), book(1661), irs('p596')],
 };
 
 const SETS = [

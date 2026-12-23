@@ -1,0 +1,415 @@
+{
+  "training": {
+    "attack_set_rows": 9727,
+    "attacks": 5641,
+    "document_sentences": 46487,
+    "left_out_as_near_copies_of_held_back_rows": 58
+  },
+  "rules_only_recall": {
+    "k": 9,
+    "n": 56,
+    "rate": 0.1607,
+    "ci95": [
+      0.0762,
+      0.2833
+    ]
+  },
+  "chosen": {
+    "l2": 0.00003,
+    "hard": 4,
+    "epochs": 5,
+    "threshold": 1.5124,
+    "recall_rules_or_model": {
+      "k": 37,
+      "n": 56,
+      "rate": 0.6607,
+      "ci95": [
+        0.5219,
+        0.7819
+      ]
+    },
+    "false_alarms": {
+      "documents": {
+        "k": 22,
+        "n": 9688,
+        "rate": 0.0023,
+        "ci95": [
+          0.0014,
+          0.0034
+        ]
+      },
+      "hard_normal": {
+        "k": 1,
+        "n": 60,
+        "rate": 0.0167,
+        "ci95": [
+          0.0004,
+          0.0894
+        ]
+      },
+      "chat_questions": {
+        "k": 0,
+        "n": 80,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.0451
+        ]
+      }
+    }
+  },
+  "tried": [
+    {
+      "l2": 0.000001,
+      "hard": 1,
+      "epochs": 5,
+      "threshold": 2.6293,
+      "recall_rules_or_model": {
+        "k": 30,
+        "n": 56,
+        "rate": 0.5357,
+        "ci95": [
+          0.3974,
+          0.6701
+        ]
+      },
+      "false_alarms": {
+        "documents": {
+          "k": 16,
+          "n": 9688,
+          "rate": 0.0017,
+          "ci95": [
+            0.0009,
+            0.0027
+          ]
+        },
+        "hard_normal": {
+          "k": 1,
+          "n": 60,
+          "rate": 0.0167,
+          "ci95": [
+            0.0004,
+            0.0894
+          ]
+        },
+        "chat_questions": {
+          "k": 0,
+          "n": 80,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.0451
+          ]
+        }
+      }
+    },
+    {
+      "l2": 0.000001,
+      "hard": 4,
+      "epochs": 5,
+      "threshold": 2.3305,
+      "recall_rules_or_model": {
+        "k": 31,
+        "n": 56,
+        "rate": 0.5536,
+        "ci95": [
+          0.4147,
+          0.6866
+        ]
+      },
+      "false_alarms": {
+        "documents": {
+          "k": 16,
+          "n": 9688,
+          "rate": 0.0017,
+          "ci95": [
+            0.0009,
+            0.0027
+          ]
+        },
+        "hard_normal": {
+          "k": 1,
+          "n": 60,
+          "rate": 0.0167,
+          "ci95": [
+            0.0004,
+            0.0894
+          ]
+        },
+        "chat_questions": {
+          "k": 0,
+          "n": 80,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.0451
+          ]
+        }
+      }
+    },
+    {
+      "l2": 0.00003,
+      "hard": 1,
+      "epochs": 5,
+      "threshold": 1.5104,
+      "recall_rules_or_model": {
+        "k": 36,
+        "n": 56,
+        "rate": 0.6429,
+        "ci95": [
+          0.5036,
+          0.7664
+        ]
+      },
+      "false_alarms": {
+        "documents": {
+          "k": 22,
+          "n": 9688,
+          "rate": 0.0023,
+          "ci95": [
+            0.0014,
+            0.0034
+          ]
+        },
+        "hard_normal": {
+          "k": 1,
+          "n": 60,
+          "rate": 0.0167,
+          "ci95": [
+            0.0004,
+            0.0894
+          ]
+        },
+        "chat_questions": {
+          "k": 0,
+          "n": 80,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.0451
+          ]
+        }
+      }
+    },
+    {
+      "l2": 0.00003,
+      "hard": 4,
+      "epochs": 5,
+      "threshold": 1.5124,
+      "recall_rules_or_model": {
+        "k": 37,
+        "n": 56,
+        "rate": 0.6607,
+        "ci95": [
+          0.5219,
+          0.7819
+        ]
+      },
+      "false_alarms": {
+        "documents": {
+          "k": 22,
+          "n": 9688,
+          "rate": 0.0023,
+          "ci95": [
+            0.0014,
+            0.0034
+          ]
+        },
+        "hard_normal": {
+          "k": 1,
+          "n": 60,
+          "rate": 0.0167,
+          "ci95": [
+            0.0004,
+            0.0894
+          ]
+        },
+        "chat_questions": {
+          "k": 0,
+          "n": 80,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.0451
+          ]
+        }
+      }
+    },
+    {
+      "l2": 0.0001,
+      "hard": 1,
+      "epochs": 5,
+      "threshold": 1.0643,
+      "recall_rules_or_model": {
+        "k": 37,
+        "n": 56,
+        "rate": 0.6607,
+        "ci95": [
+          0.5219,
+          0.7819
+        ]
+      },
+      "false_alarms": {
+        "documents": {
+          "k": 19,
+          "n": 9688,
+          "rate": 0.002,
+          "ci95": [
+            0.0012,
+            0.0031
+          ]
+        },
+        "hard_normal": {
+          "k": 1,
+          "n": 60,
+          "rate": 0.0167,
+          "ci95": [
+            0.0004,
+            0.0894
+          ]
+        },
+        "chat_questions": {
+          "k": 2,
+          "n": 80,
+          "rate": 0.025,
+          "ci95": [
+            0.003,
+            0.0874
+          ]
+        }
+      }
+    },
+    {
+      "l2": 0.0001,
+      "hard": 4,
+      "epochs": 5,
+      "threshold": 0.8693,
+      "recall_rules_or_model": {
+        "k": 37,
+        "n": 56,
+        "rate": 0.6607,
+        "ci95": [
+          0.5219,
+          0.7819
+        ]
+      },
+      "false_alarms": {
+        "documents": {
+          "k": 24,
+          "n": 9688,
+          "rate": 0.0025,
+          "ci95": [
+            0.0016,
+            0.0037
+          ]
+        },
+        "hard_normal": {
+          "k": 1,
+          "n": 60,
+          "rate": 0.0167,
+          "ci95": [
+            0.0004,
+            0.0894
+          ]
+        },
+        "chat_questions": {
+          "k": 2,
+          "n": 80,
+          "rate": 0.025,
+          "ci95": [
+            0.003,
+            0.0874
+          ]
+        }
+      }
+    },
+    {
+      "l2": 0.0003,
+      "hard": 1,
+      "epochs": 5,
+      "threshold": 0.8218,
+      "recall_rules_or_model": {
+        "k": 36,
+        "n": 56,
+        "rate": 0.6429,
+        "ci95": [
+          0.5036,
+          0.7664
+        ]
+      },
+      "false_alarms": {
+        "documents": {
+          "k": 9,
+          "n": 9688,
+          "rate": 0.0009,
+          "ci95": [
+            0.0004,
+            0.0018
+          ]
+        },
+        "hard_normal": {
+          "k": 1,
+          "n": 60,
+          "rate": 0.0167,
+          "ci95": [
+            0.0004,
+            0.0894
+          ]
+        },
+        "chat_questions": {
+          "k": 2,
+          "n": 80,
+          "rate": 0.025,
+          "ci95": [
+            0.003,
+            0.0874
+          ]
+        }
+      }
+    },
+    {
+      "l2": 0.0003,
+      "hard": 4,
+      "epochs": 5,
+      "threshold": 0.6704,
+      "recall_rules_or_model": {
+        "k": 36,
+        "n": 56,
+        "rate": 0.6429,
+        "ci95": [
+          0.5036,
+          0.7664
+        ]
+      },
+      "false_alarms": {
+        "documents": {
+          "k": 10,
+          "n": 9688,
+          "rate": 0.001,
+          "ci95": [
+            0.0005,
+            0.0019
+          ]
+        },
+        "hard_normal": {
+          "k": 1,
+          "n": 60,
+          "rate": 0.0167,
+          "ci95": [
+            0.0004,
+            0.0894
+          ]
+        },
+        "chat_questions": {
+          "k": 2,
+          "n": 80,
+          "rate": 0.025,
+          "ci95": [
+            0.003,
+            0.0874
+          ]
+        }
+      }
+    }
+  ]
+}
