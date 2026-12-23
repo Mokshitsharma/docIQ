@@ -10,7 +10,7 @@ const settingsSchema = new mongoose.Schema(
     embeddingProvider: { type: String, default: () => config.embeddingProvider },
     retrievalStrategy: {
       type: String,
-      enum: ['vector', 'hybrid'],
+      enum: ['vector', 'hybrid', 'bm25', 'hybrid-rrf'],
       default: () => config.defaults.retrievalStrategy,
     },
     confidenceThreshold: {

@@ -67,6 +67,8 @@ export const config = {
     driver: process.env.CACHE_DRIVER || 'memory', // memory | redis
     answerTtlSec: num(process.env.ANSWER_CACHE_TTL_SEC, 600),
     answerMaxEntries: num(process.env.ANSWER_CACHE_MAX, 1000),
+    // Memory budget of the BM25 indexes, all workspaces together (1 posting ≈ 8-12 bytes, a chunk ≈ 200-300 postings).
+    bm25MaxPostings: num(process.env.BM25_INDEX_MAX_POSTINGS, 2_000_000),
     embeddingMaxEntries: num(process.env.EMBEDDING_CACHE_MAX, 20000),
   },
 
@@ -118,7 +120,8 @@ export const config = {
     chunkSize: num(process.env.DEFAULT_CHUNK_SIZE, 800),
     chunkOverlap: num(process.env.DEFAULT_CHUNK_OVERLAP, 100),
     topK: num(process.env.DEFAULT_TOP_K, 5),
-    retrievalStrategy: process.env.DEFAULT_RETRIEVAL_STRATEGY || 'vector',
+    // vector | hybrid | bm25 | hybrid-rrf. bm25 had the best dev-split hit@5 with the `local` embedder (README, Evaluation).
+    retrievalStrategy: process.env.DEFAULT_RETRIEVAL_STRATEGY || 'bm25',
     confidenceThreshold: num(process.env.DEFAULT_CONFIDENCE_THRESHOLD, 0.15),
     // Refuse when the best chunk covers less than this share of the question's idf-weighted terms.
     // Chosen on the dev split only (eval/tune-gate.js → eval/results/gate-tuning.json).

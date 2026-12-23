@@ -2,6 +2,8 @@ import Chunk from '../../models/Chunk.js';
 import { getEmbeddingProvider } from '../embedding/index.js';
 import { getVectorStore } from './vectorStore.js';
 import { withEmbeddingCache } from '../cache/index.js';
+import { getKeywordIndex } from './keywordIndex.js';
+import logger from '../../utils/logger.js';
 
 /**
  * Retrieve the most relevant chunks for a question within a workspace.
@@ -10,6 +12,11 @@ import { withEmbeddingCache } from '../cache/index.js';
  *   "vector" — pure semantic similarity
  *   "hybrid" — semantic similarity blended with a BM25-lite keyword score,
  *              which helps exact terms (dates, amounts, defined terms)
+ *   "bm25"   — Okapi BM25 over every chunk of the workspace (no embedding call)
+ *   "hybrid-rrf" — reciprocal-rank fusion of the full BM25 and vector rankings
+ *
+ * "bm25" and "hybrid-rrf" need a per-workspace keyword index (keywordIndex.js). A workspace
+ * too large for the index's memory budget is served with "hybrid" instead.
  *
  * Returns chunks hydrated from Mongo, each with a normalised `score` in [0,1].
  */
@@ -18,7 +25,14 @@ export async function retrieve(question, {
   topK = 5,
   strategy = 'vector',
   embeddingProvider,
+  contentVersion,
 } = {}) {
+  if (strategy === 'bm25' || strategy === 'hybrid-rrf') {
+    const kw = await getKeywordIndex(workspaceId, contentVersion);
+    if (kw) return retrieveWithIndex(question, kw, { workspaceId, topK, strategy, embeddingProvider });
+    logger.warn(`workspace ${workspaceId} exceeds the BM25 index budget; using hybrid retrieval`);
+    strategy = 'hybrid';
+  }
   const embedder = withEmbeddingCache(getEmbeddingProvider(embeddingProvider));
   const store = getVectorStore();
 
@@ -49,6 +63,55 @@ export async function retrieve(question, {
     score: Number(s.score.toFixed(4)),
   }));
 }
+
+async function retrieveWithIndex(question, kw, { workspaceId, topK, strategy, embeddingProvider }) {
+  let ranked;
+  if (strategy === 'bm25') {
+    ranked = rankBm25(question, kw.index, topK);
+  } else {
+    const embedder = withEmbeddingCache(getEmbeddingProvider(embeddingProvider));
+    const [qVec] = await embedder.embed([question]);
+    const hits = await getVectorStore().query(qVec, {
+      topK: Math.min(Math.max(kw.ids.length, 1), RRF_MAX_DEPTH),
+      filter: { workspaceId: String(workspaceId) },
+    });
+    const pos = new Map(kw.ids.map((id, i) => [id, i]));
+    const vectorRanking = hits.map((h) => pos.get(String(h.metadata?.chunkId))).filter((i) => i !== undefined);
+    ranked = rankRrf(question, kw.index, vectorRanking, topK);
+  }
+  if (ranked.length === 0) return [];
+  // Defence in depth: the index is built per tenant, and this lookup is tenant-scoped too.
+  const chunks = await Chunk.find({ _id: { $in: ranked.map((r) => kw.ids[r.index]) }, workspaceId }).lean();
+  const byId = new Map(chunks.map((c) => [String(c._id), c]));
+  return ranked
+    .filter((r) => byId.has(kw.ids[r.index]))
+    .map((r) => ({ ...byId.get(kw.ids[r.index]), score: Number(r.score.toFixed(4)) }));
+}
+
+/** Top-k by BM25. Score = share of the query's maximum possible BM25 score, in [0,1]. Shared with the eval. */
+export function rankBm25(question, index, topK = 5) {
+  const max = index.maxScore(question) || 1;
+  return index.search(question, topK).map((r) => ({ index: r.index, score: clamp01(r.score / max) }));
+}
+
+/**
+ * Reciprocal-rank fusion of the full BM25 ranking and a vector ranking (chunk indexes, best first).
+ * Scores are divided by the best possible value (rank 1 in both), so they are in [0,1] but only
+ * reflect rank: the confidence threshold cannot detect an out-of-scope question with them.
+ */
+export function rankRrf(question, index, vectorRanking, topK = 5) {
+  const fused = new Map();
+  const add = (i, rank) => fused.set(i, (fused.get(i) || 0) + 1 / (RRF_K + rank));
+  index.search(question, index.N).forEach((r, i) => add(r.index, i + 1));
+  vectorRanking.forEach((idx, i) => add(idx, i + 1));
+  return [...fused.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0] - b[0])
+    .slice(0, topK)
+    .map(([idx, score]) => ({ index: idx, score: score / (2 / (RRF_K + 1)) }));
+}
+
+export const RRF_K = 60;
+const RRF_MAX_DEPTH = 1000;
 
 /**
  * Pure ranking step shared by the API and the offline eval.
