@@ -11,7 +11,8 @@
  *
  * The questions were written by an AI model and committed before this script was run. Once a result
  * file exists the script does not overwrite it: a set that is scored again after a change is no
- * longer held out. Results of a later version of the app go to a separate file with --out.
+ * longer held out. A run after a change goes to a separate file with --out and is marked "second look";
+ * only eval/results/heldout-qa.json is the held-out result.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -66,7 +67,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.error(`${out} exists. The held-out set is scored once; use --check to verify it or --out for a later version.`);
     process.exit(1);
   }
-  const text = JSON.stringify(await runHeldout(), null, 2) + '\n';
+  const look = out === HELDOUT_RESULTS ? 'first and only held-out run' : 'SECOND LOOK after a change to the app: not a held-out result';
+  const text = JSON.stringify({ look, ...(await runHeldout()) }, null, 2) + '\n';
   if (check) {
     const same = fs.readFileSync(out, 'utf8').replace(/\r/g, '') === text;
     console.log(same ? 'CHECK OK' : 'CHECK FAILED: results differ');
