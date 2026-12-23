@@ -33,8 +33,8 @@ router.post(
 
 // POST /api/query/stream — same as /api/query, as Server-Sent Events:
 //   event: retrieved  {chunks}   (as soon as retrieval finishes)
-//   event: token      {text}     (answer, word by word)
-//   event: done       {full result}
+//   event: token      {text}     (answer text while the LLM writes it; provisional)
+//   event: done       {full result}   (refusal and citation checks applied; replaces the streamed text)
 //   event: error      {error}
 router.post(
   '/stream',
@@ -50,19 +50,23 @@ router.post(
       closed = true;
     });
     try {
+      let streamed = false;
+      const token = (text) => {
+        streamed = true;
+        if (!closed) send('token', { text });
+      };
       const result = await answerQuestion({
         workspaceId: ws._id,
         question,
         userId,
         onRetrieved: (chunks) => !closed && send('retrieved', { chunks }),
+        onToken: token,
       });
-      // Providers return complete answers today, so the answer is streamed after generation.
-      for (const piece of result.answer.match(/\S+\s*/g) || []) {
-        if (closed) return;
-        send('token', { text: piece });
-      }
+      if (!streamed) token(result.answer); // cached answer or gated refusal: nothing was generated
+      if (closed) return;
       send('done', result);
     } catch (err) {
+      if (closed) return;
       send('error', { error: err.status && err.status < 500 ? err.message : 'Internal server error', status: err.status || 500 });
     }
     res.end();

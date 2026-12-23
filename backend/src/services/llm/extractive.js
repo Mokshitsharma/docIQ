@@ -92,9 +92,7 @@ export class ExtractiveProvider extends LLMProvider {
       if (picked.length === 3) break;
     }
 
-    const markers = [...new Set(picked.map((p) => p.marker))].sort((a, b) => a - b);
-    const answer = picked.map((p) => p.sentence.replace(/\s+/g, ' ').trim()).join(' ');
-    return `${answer} ${markers.map((n) => `[${n}]`).join(' ')}`.trim();
+    return picked.map((p) => `${p.sentence.replace(/\s+/g, ' ').trim()} [${p.marker}]`).join(' ');
   }
 }
 

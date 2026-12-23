@@ -215,7 +215,7 @@ export async function runEval({
         threshold: retriever.gate ? THRESHOLD : -Infinity,
         docNameOf: (ch) => ch.docId,
       });
-      const refused = !out.grounded;
+      const refused = out.refused;
       const correct = c.answerable
         ? !refused && c.answers.some((a) => normalize(out.answer).includes(normalize(a)))
         : refused;
@@ -225,6 +225,8 @@ export async function runEval({
         id: c.id,
         answer: out.answer,
         retrieved: ranked.map((r) => ({ docId: r.chunk.docId, idx: r.chunk.idx, relevant: c.answerable ? isRelevant(r.chunk, c) : false })),
+        citationStatus: out.citationCheck.status,
+        statements: out.citationCheck.statements,
         cited: out.citations.map((ct) => ({ docId: ct.chunk.docId, idx: ct.chunk.idx, text: ct.chunk.text, relevant: c.answerable ? isRelevant(ct.chunk, c) : false })),
         usage: out.usage || null,
         latencyMs,

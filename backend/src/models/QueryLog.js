@@ -14,6 +14,8 @@ const queryLogSchema = new mongoose.Schema(
     grounded: { type: Boolean, default: false },
     confidence: { type: Number, default: 0 },
     citedChunkIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Chunk' }],
+    // supported | partial | unsupported | uncited | refused (services/query/citationCheck.js)
+    citationStatus: String,
     citations: { type: mongoose.Schema.Types.Mixed, default: [] },
     llmProvider: String,
     latencyMs: Number,

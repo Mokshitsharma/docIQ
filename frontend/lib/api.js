@@ -22,16 +22,51 @@ function remember(ws) {
   window.localStorage.setItem(STORE, JSON.stringify(all));
 }
 
-async function req(path, opts = {}, workspaceId = current) {
+function send(path, opts, workspaceId) {
   const headers = {};
   if (opts.body && !(opts.body instanceof FormData)) headers['content-type'] = 'application/json';
   const key = load()[workspaceId]?.key;
   if (key) headers['x-workspace-key'] = key;
-  const res = await fetch(base + path, { ...opts, headers });
+  return fetch(base + path, { ...opts, headers });
+}
+
+async function req(path, opts = {}, workspaceId = current) {
+  const res = await send(path, opts, workspaceId);
   const text = await res.text();
   const data = text ? JSON.parse(text) : null;
   if (!res.ok) throw new Error(data?.error || `${res.status} ${res.statusText}`);
   return data;
+}
+
+/**
+ * Ask over Server-Sent Events. onText gets the answer so far while it is being written; the
+ * returned result ("done" event) has the refusal and citation checks applied and replaces it.
+ */
+async function queryStream(workspaceId, question, onText) {
+  const res = await send('/query/stream', { method: 'POST', body: JSON.stringify({ workspaceId, question }) }, workspaceId);
+  if (!res.ok || !res.body) {
+    const data = await res.json().catch(() => null);
+    throw new Error(data?.error || `${res.status} ${res.statusText}`);
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let text = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const events = buffer.split('\n\n');
+    buffer = events.pop();
+    for (const raw of events) {
+      const event = raw.match(/^event: (.*)$/m)?.[1];
+      const data = JSON.parse(raw.match(/^data: (.*)$/m)?.[1] || 'null');
+      if (event === 'token') onText((text += data.text));
+      else if (event === 'error') throw new Error(data.error);
+      else if (event === 'done') return data;
+    }
+  }
+  throw new Error('The answer was cut off. Please ask again.');
 }
 
 export const api = {
@@ -70,6 +105,7 @@ export const api = {
   docRisks: (id) => req(`/documents/${id}/risks`),
   deleteDocument: (id) => req(`/documents/${id}`, { method: 'DELETE' }),
 
+  queryStream,
   query: (workspaceId, question) =>
     req('/query', { method: 'POST', body: JSON.stringify({ workspaceId, question }) }, workspaceId),
 };

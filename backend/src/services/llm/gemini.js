@@ -13,8 +13,8 @@ export class GeminiProvider extends LLMProvider {
     return 'gemini';
   }
 
-  async complete({ system, prompt, temperature = 0.1, maxTokens = 1024, json = false }) {
-    const model = this._client.getGenerativeModel({
+  _modelFor({ system, temperature = 0.1, maxTokens = 1024, json = false }) {
+    return this._client.getGenerativeModel({
       model: this._model,
       systemInstruction: system || undefined,
       generationConfig: {
@@ -23,7 +23,18 @@ export class GeminiProvider extends LLMProvider {
         responseMimeType: json ? 'application/json' : 'text/plain',
       },
     });
-    const res = await model.generateContent(prompt);
+  }
+
+  async complete(opts) {
+    const res = await this._modelFor(opts).generateContent(opts.prompt);
     return res.response.text();
+  }
+
+  async *stream(opts) {
+    const res = await this._modelFor(opts).generateContentStream(opts.prompt);
+    for await (const chunk of res.stream) {
+      const text = chunk.text();
+      if (text) yield text;
+    }
   }
 }
