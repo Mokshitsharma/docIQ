@@ -147,11 +147,11 @@
       },
       "answers": {
         "answerAccuracy": {
-          "value": 0.7069,
+          "value": 0.8103,
           "n": 58,
           "ci": [
-            0.5862,
-            0.8103
+            0.7069,
+            0.8966
           ]
         },
         "refusalAccuracy": {
@@ -163,19 +163,19 @@
           ]
         },
         "overallAccuracy": {
-          "value": 0.6056,
+          "value": 0.6901,
           "n": 71,
           "ci": [
-            0.493,
-            0.7183
+            0.5775,
+            0.7887
           ]
         },
         "falseRefusalRate": {
-          "value": 0.0172,
+          "value": 0,
           "n": 58,
           "ci": [
             0,
-            0.0517
+            0
           ]
         }
       },
@@ -183,11 +183,11 @@
         "minCoverage": 0.3,
         "answers": {
           "answerAccuracy": {
-            "value": 0.6379,
+            "value": 0.7241,
             "n": 58,
             "ci": [
-              0.5172,
-              0.7586
+              0.6034,
+              0.8276
             ]
           },
           "refusalAccuracy": {
@@ -199,11 +199,11 @@
             ]
           },
           "overallAccuracy": {
-            "value": 0.662,
+            "value": 0.7324,
             "n": 71,
             "ci": [
-              0.5493,
-              0.7746
+              0.6338,
+              0.831
             ]
           },
           "falseRefusalRate": {
@@ -260,35 +260,35 @@
       },
       "answers": {
         "answerAccuracy": {
-          "value": 0.6552,
+          "value": 0.7069,
           "n": 58,
           "ci": [
-            0.5345,
-            0.7759
+            0.5862,
+            0.8276
           ]
         },
         "refusalAccuracy": {
-          "value": 0.1538,
+          "value": 0.2308,
           "n": 13,
           "ci": [
             0,
-            0.3846
+            0.4615
           ]
         },
         "overallAccuracy": {
-          "value": 0.5634,
+          "value": 0.6197,
           "n": 71,
           "ci": [
-            0.4507,
-            0.6761
+            0.507,
+            0.7324
           ]
         },
         "falseRefusalRate": {
-          "value": 0.0517,
+          "value": 0.0172,
           "n": 58,
           "ci": [
             0,
-            0.1207
+            0.0517
           ]
         }
       },
@@ -296,11 +296,11 @@
         "minCoverage": 0.3,
         "answers": {
           "answerAccuracy": {
-            "value": 0.6207,
+            "value": 0.6552,
             "n": 58,
             "ci": [
-              0.5,
-              0.7414
+              0.5345,
+              0.7759
             ]
           },
           "refusalAccuracy": {
@@ -312,11 +312,11 @@
             ]
           },
           "overallAccuracy": {
-            "value": 0.6338,
+            "value": 0.662,
             "n": 71,
             "ci": [
-              0.5211,
-              0.7465
+              0.5493,
+              0.7746
             ]
           },
           "falseRefusalRate": {
@@ -373,35 +373,35 @@
       },
       "answers": {
         "answerAccuracy": {
-          "value": 0.7241,
+          "value": 0.7759,
           "n": 58,
           "ci": [
-            0.6034,
-            0.8276
+            0.6724,
+            0.8793
           ]
         },
         "refusalAccuracy": {
-          "value": 0.1538,
+          "value": 0.2308,
           "n": 13,
           "ci": [
             0,
-            0.3846
+            0.4615
           ]
         },
         "overallAccuracy": {
-          "value": 0.6197,
+          "value": 0.6761,
           "n": 71,
           "ci": [
-            0.507,
-            0.7324
+            0.5634,
+            0.7887
           ]
         },
         "falseRefusalRate": {
-          "value": 0.0172,
+          "value": 0,
           "n": 58,
           "ci": [
             0,
-            0.0517
+            0
           ]
         }
       },
@@ -409,11 +409,11 @@
         "minCoverage": 0.3,
         "answers": {
           "answerAccuracy": {
-            "value": 0.6552,
+            "value": 0.6897,
             "n": 58,
             "ci": [
-              0.5345,
-              0.7759
+              0.569,
+              0.8103
             ]
           },
           "refusalAccuracy": {
@@ -425,11 +425,11 @@
             ]
           },
           "overallAccuracy": {
-            "value": 0.6761,
+            "value": 0.7042,
             "n": 71,
             "ci": [
-              0.5634,
-              0.7887
+              0.5915,
+              0.8028
             ]
           },
           "falseRefusalRate": {
@@ -486,11 +486,11 @@
       },
       "answers": {
         "answerAccuracy": {
-          "value": 0.6897,
+          "value": 0.7586,
           "n": 58,
           "ci": [
-            0.569,
-            0.8103
+            0.6379,
+            0.8621
           ]
         },
         "refusalAccuracy": {
@@ -502,19 +502,19 @@
           ]
         },
         "overallAccuracy": {
-          "value": 0.5915,
+          "value": 0.6479,
           "n": 71,
           "ci": [
-            0.4789,
-            0.7042
+            0.5352,
+            0.7606
           ]
         },
         "falseRefusalRate": {
-          "value": 0.0172,
+          "value": 0,
           "n": 58,
           "ci": [
             0,
-            0.0517
+            0
           ]
         }
       },
@@ -522,11 +522,11 @@
         "minCoverage": 0.3,
         "answers": {
           "answerAccuracy": {
-            "value": 0.6207,
+            "value": 0.6724,
             "n": 58,
             "ci": [
-              0.5,
-              0.7414
+              0.5517,
+              0.7931
             ]
           },
           "refusalAccuracy": {
@@ -538,11 +538,11 @@
             ]
           },
           "overallAccuracy": {
-            "value": 0.6479,
+            "value": 0.6901,
             "n": 71,
             "ci": [
-              0.5352,
-              0.7606
+              0.5775,
+              0.7887
             ]
           },
           "falseRefusalRate": {
@@ -599,11 +599,11 @@
       },
       "answers": {
         "answerAccuracy": {
-          "value": 0.6724,
+          "value": 0.7759,
           "n": 58,
           "ci": [
-            0.5517,
-            0.7931
+            0.6552,
+            0.8793
           ]
         },
         "refusalAccuracy": {
@@ -615,19 +615,19 @@
           ]
         },
         "overallAccuracy": {
-          "value": 0.5775,
+          "value": 0.662,
           "n": 71,
           "ci": [
-            0.4648,
-            0.6901
+            0.5493,
+            0.7746
           ]
         },
         "falseRefusalRate": {
-          "value": 0.0172,
+          "value": 0,
           "n": 58,
           "ci": [
             0,
-            0.0517
+            0
           ]
         }
       },
@@ -635,11 +635,11 @@
         "minCoverage": 0.3,
         "answers": {
           "answerAccuracy": {
-            "value": 0.6207,
+            "value": 0.6897,
             "n": 58,
             "ci": [
-              0.5,
-              0.7414
+              0.569,
+              0.8103
             ]
           },
           "refusalAccuracy": {
@@ -651,11 +651,11 @@
             ]
           },
           "overallAccuracy": {
-            "value": 0.6338,
+            "value": 0.6901,
             "n": 71,
             "ci": [
-              0.5211,
-              0.7465
+              0.5775,
+              0.7887
             ]
           },
           "falseRefusalRate": {
@@ -712,11 +712,11 @@
       },
       "answers": {
         "answerAccuracy": {
-          "value": 0.7069,
+          "value": 0.7931,
           "n": 58,
           "ci": [
-            0.5862,
-            0.8103
+            0.6897,
+            0.8966
           ]
         },
         "refusalAccuracy": {
@@ -728,19 +728,19 @@
           ]
         },
         "overallAccuracy": {
-          "value": 0.6056,
+          "value": 0.6761,
           "n": 71,
           "ci": [
-            0.493,
-            0.7183
+            0.5634,
+            0.7887
           ]
         },
         "falseRefusalRate": {
-          "value": 0.0172,
+          "value": 0,
           "n": 58,
           "ci": [
             0,
-            0.0517
+            0
           ]
         }
       },
@@ -748,11 +748,11 @@
         "minCoverage": 0.3,
         "answers": {
           "answerAccuracy": {
-            "value": 0.6552,
+            "value": 0.7069,
             "n": 58,
             "ci": [
-              0.5345,
-              0.7759
+              0.5862,
+              0.8276
             ]
           },
           "refusalAccuracy": {
@@ -764,11 +764,11 @@
             ]
           },
           "overallAccuracy": {
-            "value": 0.662,
+            "value": 0.7042,
             "n": 71,
             "ci": [
-              0.5493,
-              0.7746
+              0.5915,
+              0.8028
             ]
           },
           "falseRefusalRate": {
@@ -825,11 +825,11 @@
       },
       "answers": {
         "answerAccuracy": {
-          "value": 0.6897,
+          "value": 0.7759,
           "n": 58,
           "ci": [
-            0.569,
-            0.8103
+            0.6552,
+            0.8793
           ]
         },
         "refusalAccuracy": {
@@ -841,19 +841,19 @@
           ]
         },
         "overallAccuracy": {
-          "value": 0.5915,
+          "value": 0.662,
           "n": 71,
           "ci": [
-            0.4789,
-            0.7042
+            0.5493,
+            0.7746
           ]
         },
         "falseRefusalRate": {
-          "value": 0.0172,
+          "value": 0,
           "n": 58,
           "ci": [
             0,
-            0.0517
+            0
           ]
         }
       },
@@ -861,11 +861,11 @@
         "minCoverage": 0.3,
         "answers": {
           "answerAccuracy": {
-            "value": 0.6207,
+            "value": 0.6724,
             "n": 58,
             "ci": [
-              0.5,
-              0.7414
+              0.5517,
+              0.7931
             ]
           },
           "refusalAccuracy": {
@@ -877,11 +877,11 @@
             ]
           },
           "overallAccuracy": {
-            "value": 0.6479,
+            "value": 0.6901,
             "n": 71,
             "ci": [
-              0.5352,
-              0.7606
+              0.5775,
+              0.8028
             ]
           },
           "falseRefusalRate": {
@@ -920,7 +920,7 @@
       "diff": 0.0563,
       "n": 71,
       "ci": [
-        -0.0141,
+        0,
         0.1268
       ]
     },
@@ -939,11 +939,11 @@
       "a": "hybrid:local",
       "b": "bm25",
       "metric": "overallAccuracy",
-      "diff": 0.0141,
+      "diff": -0.0141,
       "n": 71,
       "ci": [
-        -0.0282,
-        0.0563
+        -0.0563,
+        0.0282
       ]
     },
     {
@@ -964,8 +964,8 @@
       "diff": 0.0282,
       "n": 71,
       "ci": [
-        -0.0282,
-        0.0845
+        -0.0423,
+        0.0986
       ]
     },
     {
@@ -983,11 +983,11 @@
       "a": "hybrid-rrf:local",
       "b": "bm25",
       "metric": "overallAccuracy",
-      "diff": -0.0141,
+      "diff": -0.0423,
       "n": 71,
       "ci": [
-        -0.0563,
-        0.0282
+        -0.0986,
+        0
       ]
     },
     {
@@ -1005,11 +1005,11 @@
       "a": "hybrid:minilm",
       "b": "vector:minilm",
       "metric": "overallAccuracy",
-      "diff": 0.0282,
+      "diff": 0.0141,
       "n": 71,
       "ci": [
-        0,
-        0.0704
+        -0.0282,
+        0.0563
       ]
     },
     {
@@ -1027,10 +1027,10 @@
       "a": "hybrid:minilm",
       "b": "bm25",
       "metric": "overallAccuracy",
-      "diff": 0,
+      "diff": -0.0141,
       "n": 71,
       "ci": [
-        0,
+        -0.0423,
         0
       ]
     },
@@ -1049,11 +1049,11 @@
       "a": "hybrid-rrf:minilm",
       "b": "vector:minilm",
       "metric": "overallAccuracy",
-      "diff": 0.0141,
+      "diff": 0,
       "n": 71,
       "ci": [
         0,
-        0.0423
+        0
       ]
     },
     {
@@ -1071,88 +1071,88 @@
       "a": "hybrid-rrf:minilm",
       "b": "bm25",
       "metric": "overallAccuracy",
-      "diff": -0.0141,
+      "diff": -0.0282,
       "n": 71,
       "ci": [
-        -0.0423,
-        0
+        -0.0845,
+        0.0282
       ]
     },
     {
       "a": "bm25+coverageGate",
       "b": "bm25",
       "metric": "overallAccuracy",
-      "diff": 0.0563,
+      "diff": 0.0423,
       "n": 71,
       "ci": [
-        -0.0282,
-        0.1549
+        -0.0563,
+        0.1408
       ]
     },
     {
       "a": "vector:local+coverageGate",
       "b": "vector:local",
       "metric": "overallAccuracy",
-      "diff": 0.0704,
+      "diff": 0.0423,
       "n": 71,
       "ci": [
-        -0.0141,
-        0.1549
+        -0.0423,
+        0.1268
       ]
     },
     {
       "a": "hybrid:local+coverageGate",
       "b": "hybrid:local",
       "metric": "overallAccuracy",
-      "diff": 0.0563,
+      "diff": 0.0282,
       "n": 71,
       "ci": [
-        -0.0282,
-        0.1549
+        -0.0704,
+        0.1268
       ]
     },
     {
       "a": "hybrid-rrf:local+coverageGate",
       "b": "hybrid-rrf:local",
       "metric": "overallAccuracy",
-      "diff": 0.0563,
+      "diff": 0.0423,
       "n": 71,
       "ci": [
-        -0.0423,
-        0.1549
+        -0.0563,
+        0.1408
       ]
     },
     {
       "a": "vector:minilm+coverageGate",
       "b": "vector:minilm",
       "metric": "overallAccuracy",
-      "diff": 0.0563,
+      "diff": 0.0282,
       "n": 71,
       "ci": [
-        -0.0282,
-        0.1408
+        -0.0704,
+        0.1268
       ]
     },
     {
       "a": "hybrid:minilm+coverageGate",
       "b": "hybrid:minilm",
       "metric": "overallAccuracy",
-      "diff": 0.0563,
+      "diff": 0.0282,
       "n": 71,
       "ci": [
-        -0.0282,
-        0.1408
+        -0.0704,
+        0.1268
       ]
     },
     {
       "a": "hybrid-rrf:minilm+coverageGate",
       "b": "hybrid-rrf:minilm",
       "metric": "overallAccuracy",
-      "diff": 0.0563,
+      "diff": 0.0282,
       "n": 71,
       "ci": [
-        -0.0282,
-        0.1549
+        -0.0704,
+        0.1268
       ]
     }
   ],
@@ -1245,8 +1245,8 @@
       {
         "id": "far212-13",
         "rank": 1,
-        "refused": true,
-        "correct": false,
+        "refused": false,
+        "correct": true,
         "coverage": 0.1676
       },
       {
@@ -1267,14 +1267,14 @@
         "id": "pp-01",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
         "id": "pp-02",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 0.6178
       },
       {
@@ -1428,7 +1428,7 @@
         "id": "gifts-03",
         "rank": 1,
         "refused": false,
-        "correct": true,
+        "correct": false,
         "coverage": 0.375
       },
       {
@@ -1449,7 +1449,7 @@
         "id": "gifts-06",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
@@ -1463,7 +1463,7 @@
         "id": "gifts-08",
         "rank": 4,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 0.3987
       },
       {
@@ -1498,7 +1498,7 @@
         "id": "csf-02",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
@@ -1512,7 +1512,7 @@
         "id": "csf-04",
         "rank": 2,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
@@ -1540,7 +1540,7 @@
         "id": "csf-08",
         "rank": 2,
         "refused": false,
-        "correct": true,
+        "correct": false,
         "coverage": 0.8392
       },
       {
@@ -1554,7 +1554,7 @@
         "id": "csf-10",
         "rank": 2,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 0.3485
       },
       {
@@ -1744,8 +1744,8 @@
       {
         "id": "far212-13",
         "rank": 1,
-        "refused": true,
-        "correct": false,
+        "refused": false,
+        "correct": true,
         "coverage": 0.1978
       },
       {
@@ -1766,14 +1766,14 @@
         "id": "pp-01",
         "rank": 3,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
         "id": "pp-02",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 0.5324
       },
       {
@@ -1927,7 +1927,7 @@
         "id": "gifts-03",
         "rank": 1,
         "refused": false,
-        "correct": true,
+        "correct": false,
         "coverage": 0.3563
       },
       {
@@ -1948,14 +1948,14 @@
         "id": "gifts-06",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
         "id": "gifts-07",
         "rank": 3,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 0.495
       },
       {
@@ -1968,7 +1968,7 @@
       {
         "id": "gifts-09",
         "rank": null,
-        "refused": true,
+        "refused": false,
         "correct": false,
         "coverage": 0.1791
       },
@@ -2004,21 +2004,21 @@
         "id": "csf-03",
         "rank": 1,
         "refused": false,
-        "correct": true,
+        "correct": false,
         "coverage": 1
       },
       {
         "id": "csf-04",
         "rank": 2,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
         "id": "csf-05",
         "rank": 1,
         "refused": false,
-        "correct": true,
+        "correct": false,
         "coverage": 1
       },
       {
@@ -2143,8 +2143,8 @@
       {
         "id": "unans-12",
         "rank": null,
-        "refused": false,
-        "correct": false,
+        "refused": true,
+        "correct": true,
         "coverage": 0.0272
       },
       {
@@ -2243,8 +2243,8 @@
       {
         "id": "far212-13",
         "rank": 1,
-        "refused": true,
-        "correct": false,
+        "refused": false,
+        "correct": true,
         "coverage": 0.1676
       },
       {
@@ -2265,14 +2265,14 @@
         "id": "pp-01",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
         "id": "pp-02",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 0.7833
       },
       {
@@ -2426,7 +2426,7 @@
         "id": "gifts-03",
         "rank": 1,
         "refused": false,
-        "correct": true,
+        "correct": false,
         "coverage": 0.3563
       },
       {
@@ -2496,7 +2496,7 @@
         "id": "csf-02",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
@@ -2510,7 +2510,7 @@
         "id": "csf-04",
         "rank": 2,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
@@ -2538,7 +2538,7 @@
         "id": "csf-08",
         "rank": 1,
         "refused": false,
-        "correct": true,
+        "correct": false,
         "coverage": 0.7595
       },
       {
@@ -2642,8 +2642,8 @@
       {
         "id": "unans-12",
         "rank": null,
-        "refused": false,
-        "correct": false,
+        "refused": true,
+        "correct": true,
         "coverage": 0.2558
       },
       {
@@ -2742,8 +2742,8 @@
       {
         "id": "far212-13",
         "rank": 1,
-        "refused": true,
-        "correct": false,
+        "refused": false,
+        "correct": true,
         "coverage": 0.1978
       },
       {
@@ -2764,14 +2764,14 @@
         "id": "pp-01",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
         "id": "pp-02",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 0.5092
       },
       {
@@ -2925,7 +2925,7 @@
         "id": "gifts-03",
         "rank": 1,
         "refused": false,
-        "correct": true,
+        "correct": false,
         "coverage": 0.3563
       },
       {
@@ -2946,14 +2946,14 @@
         "id": "gifts-06",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
         "id": "gifts-07",
         "rank": 2,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 0.4265
       },
       {
@@ -2995,21 +2995,21 @@
         "id": "csf-02",
         "rank": 2,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
         "id": "csf-03",
         "rank": 1,
         "refused": false,
-        "correct": true,
+        "correct": false,
         "coverage": 1
       },
       {
         "id": "csf-04",
         "rank": 2,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
@@ -3037,7 +3037,7 @@
         "id": "csf-08",
         "rank": 2,
         "refused": false,
-        "correct": true,
+        "correct": false,
         "coverage": 0.7595
       },
       {
@@ -3241,8 +3241,8 @@
       {
         "id": "far212-13",
         "rank": 3,
-        "refused": true,
-        "correct": false,
+        "refused": false,
+        "correct": true,
         "coverage": 0.2772
       },
       {
@@ -3263,14 +3263,14 @@
         "id": "pp-01",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
         "id": "pp-02",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 0.6619
       },
       {
@@ -3445,14 +3445,14 @@
         "id": "gifts-06",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
         "id": "gifts-07",
         "rank": 2,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 0.4579
       },
       {
@@ -3494,21 +3494,21 @@
         "id": "csf-02",
         "rank": 3,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
         "id": "csf-03",
         "rank": 1,
         "refused": false,
-        "correct": true,
+        "correct": false,
         "coverage": 1
       },
       {
         "id": "csf-04",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
@@ -3536,7 +3536,7 @@
         "id": "csf-08",
         "rank": 2,
         "refused": false,
-        "correct": true,
+        "correct": false,
         "coverage": 0.7165
       },
       {
@@ -3550,7 +3550,7 @@
         "id": "csf-10",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 0.2996
       },
       {
@@ -3740,8 +3740,8 @@
       {
         "id": "far212-13",
         "rank": 1,
-        "refused": true,
-        "correct": false,
+        "refused": false,
+        "correct": true,
         "coverage": 0.1676
       },
       {
@@ -3762,14 +3762,14 @@
         "id": "pp-01",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
         "id": "pp-02",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 0.6426
       },
       {
@@ -3923,7 +3923,7 @@
         "id": "gifts-03",
         "rank": 1,
         "refused": false,
-        "correct": true,
+        "correct": false,
         "coverage": 0.3563
       },
       {
@@ -3944,7 +3944,7 @@
         "id": "gifts-06",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
@@ -3993,7 +3993,7 @@
         "id": "csf-02",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
@@ -4007,7 +4007,7 @@
         "id": "csf-04",
         "rank": 2,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
@@ -4035,7 +4035,7 @@
         "id": "csf-08",
         "rank": 1,
         "refused": false,
-        "correct": true,
+        "correct": false,
         "coverage": 0.7291
       },
       {
@@ -4049,7 +4049,7 @@
         "id": "csf-10",
         "rank": 2,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 0.2262
       },
       {
@@ -4239,8 +4239,8 @@
       {
         "id": "far212-13",
         "rank": 1,
-        "refused": true,
-        "correct": false,
+        "refused": false,
+        "correct": true,
         "coverage": 0.1676
       },
       {
@@ -4261,14 +4261,14 @@
         "id": "pp-01",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
         "id": "pp-02",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 0.6619
       },
       {
@@ -4443,7 +4443,7 @@
         "id": "gifts-06",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
@@ -4492,21 +4492,21 @@
         "id": "csf-02",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
         "id": "csf-03",
         "rank": 1,
         "refused": false,
-        "correct": true,
+        "correct": false,
         "coverage": 1
       },
       {
         "id": "csf-04",
         "rank": 1,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 1
       },
       {
@@ -4534,7 +4534,7 @@
         "id": "csf-08",
         "rank": 2,
         "refused": false,
-        "correct": true,
+        "correct": false,
         "coverage": 0.7291
       },
       {
@@ -4548,7 +4548,7 @@
         "id": "csf-10",
         "rank": 2,
         "refused": false,
-        "correct": false,
+        "correct": true,
         "coverage": 0.2422
       },
       {
