@@ -14,7 +14,7 @@ const RECOMMENDED_QUESTIONS = [
 ];
 
 export default function ChatPanel({ workspaceId }) {
-  const [turns, setTurns] = useState([]); // {question, result?}
+  const [turns, setTurns] = useState([]); // {question, partial?, result?}
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   const [openCite, setOpenCite] = useState(null); // citation object
@@ -27,11 +27,13 @@ export default function ChatPanel({ workspaceId }) {
     setTurns((t) => [...t, { question }]);
     setBusy(true);
     try {
-      const result = await api.query(workspaceId, question);
+      const result = await api.queryStream(workspaceId, question, (partial) =>
+        setTurns((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, partial } : x)))
+      );
       setTurns((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, result } : x)));
     } catch (e) {
       setTurns((t) =>
-        t.map((x, i) => (i === t.length - 1 ? { ...x, result: { answer: `Error: ${e.message}`, citations: [] } } : x))
+        t.map((x, i) => (i === t.length - 1 ? { ...x, result: { answer: `Error: ${e.message}`, citations: [], failed: true } } : x))
       );
     } finally {
       setBusy(false);
@@ -56,6 +58,11 @@ export default function ChatPanel({ workspaceId }) {
             {t.result ? (
               <div className="mt-1.5 font-serif text-[15px]">
                 <Answer result={t.result} onCite={setOpenCite} />
+              </div>
+            ) : t.partial ? (
+              <div className="mt-1.5 font-serif text-[15px]">
+                <p className="whitespace-pre-wrap leading-relaxed">{t.partial}</p>
+                <p className="mt-2 font-sans text-xs text-slate-500">Checking the sources…</p>
               </div>
             ) : (
               <p className="mt-1.5 text-sm text-slate-500">Reading the documents…</p>
@@ -101,7 +108,29 @@ export default function ChatPanel({ workspaceId }) {
   );
 }
 
+/** What the citation check found, in words. */
+function verdict({ grounded, refused, citationCheck, failed }) {
+  if (failed) return { label: 'No answer' };
+  const statements = citationCheck?.statements || [];
+  const ok = statements.filter((s) => s.supported).length;
+  switch (citationCheck?.status) {
+    case 'supported':
+      return { good: true, label: 'Backed by the documents' };
+    case 'partial':
+      return { label: `${ok} of ${statements.length} statements backed by the cited passages` };
+    case 'unsupported':
+      return { label: 'The cited passages do not clearly support this answer' };
+    case 'uncited':
+      return { label: 'No source cited, so check this answer yourself' };
+    default:
+      return grounded && !refused
+        ? { good: true, label: 'Backed by the documents' }
+        : { label: 'Not found in the documents' };
+  }
+}
+
 function Answer({ result, onCite }) {
+  const { good, label } = verdict(result);
   const cites = result.citations || [];
   const byMarker = new Map(cites.map((c) => [String(c.marker), c]));
 
@@ -130,8 +159,8 @@ function Answer({ result, onCite }) {
       </p>
 
       <p className="mt-2 font-sans text-xs text-slate-500">
-        <span className={result.grounded ? 'font-medium text-emerald-700' : 'font-medium text-brand-600'}>
-          {result.grounded ? 'Backed by the documents' : 'Not found in the documents'}
+        <span className={good ? 'font-medium text-emerald-700' : 'font-medium text-brand-600'}>
+          {label}
         </span>
         {', '}confidence {Number(result.confidence ?? 0).toFixed(2)}
         {result.llmProvider === 'extractive' ? ', quoted from the text' : result.llmProvider && `, written by ${result.llmProvider}`}
@@ -146,7 +175,9 @@ function Answer({ result, onCite }) {
               className="block w-full truncate rounded border border-rule bg-white px-2 py-1 text-left font-sans text-xs hover:border-ink/40"
             >
               <span className="cite ml-0">{c.marker}</span> {c.filename}, page {c.pageNumber}
-              <span className="text-slate-500"> (match {Number(c.score).toFixed(2)})</span>
+              <span className="text-slate-500">
+                {' '}(match {Number(c.score).toFixed(2)}{c.supported === false && ', wording not found in this passage'})
+              </span>
             </button>
           ))}
         </div>

@@ -4,7 +4,8 @@ import QueryLog from '../../models/QueryLog.js';
 import { retrieve } from '../retrieval/retriever.js';
 import { getLLMProvider } from '../llm/index.js';
 import { queryCoverage } from './coverage.js';
-import { buildPrompt, filterAnswer } from './promptSafety.js';
+import { buildPrompt, filterAnswer, StreamFilter } from './promptSafety.js';
+import { checkCitations, normalizeMarkers } from './citationCheck.js';
 import config from '../../config/index.js';
 import { answerCache, answerKey, singleFlight } from '../cache/index.js';
 import { chargeQuery, budgetExceeded, globalBudgetExceeded, estimateCostUsd, recordLlmCost } from './usage.js';
@@ -25,8 +26,12 @@ Rules:
  * Answer a natural-language question against a workspace's documents.
  * Retrieves top-k chunks, grounds an LLM answer, maps [n] citations back to
  * chunk/document/page, applies the confidence threshold, and logs the query.
+ *
+ * onToken(text) receives the answer while the LLM writes it. Refusal and citation checks need the
+ * whole answer, so the returned result is authoritative and may differ from the streamed text.
+ * Cached answers, gated refusals and callers that joined another request's computation get no tokens.
  */
-export async function answerQuestion({ workspaceId, question, userId, onRetrieved } = {}) {
+export async function answerQuestion({ workspaceId, question, userId, onRetrieved, onToken } = {}) {
   const started = Date.now();
   const workspace = await Workspace.findById(workspaceId).lean();
   if (!workspace) throw Object.assign(new Error('Workspace not found'), { status: 404 });
@@ -42,7 +47,7 @@ export async function answerQuestion({ workspaceId, question, userId, onRetrieve
     onRetrieved?.(result.retrieved);
   } else {
     result = await singleFlight(key, async () => {
-      const r = await computeAnswer({ workspace, question, settings: s, usage, onRetrieved });
+      const r = await computeAnswer({ workspace, question, settings: s, usage, onRetrieved, onToken });
       await answerCache.set(key, r);
       return r;
     });
@@ -52,7 +57,7 @@ export async function answerQuestion({ workspaceId, question, userId, onRetrieve
   return result;
 }
 
-async function computeAnswer({ workspace, question, settings: s, usage, onRetrieved }) {
+async function computeAnswer({ workspace, question, settings: s, usage, onRetrieved, onToken }) {
   const workspaceId = workspace._id;
   const chunks = await retrieve(question, {
     workspaceId,
@@ -80,6 +85,7 @@ async function computeAnswer({ workspace, question, settings: s, usage, onRetrie
     threshold: s.confidenceThreshold ?? 0.15,
     minCoverage: s.minQueryCoverage ?? config.defaults.minQueryCoverage,
     docNameOf: (c) => docNames.get(String(c.documentId)) || 'doc',
+    onToken,
   });
   const costUsd = out.usage ? estimateCostUsd(llm.name, out.usage) : 0;
   await recordLlmCost(workspaceId, costUsd);
@@ -87,9 +93,12 @@ async function computeAnswer({ workspace, question, settings: s, usage, onRetrie
   return {
     answer: out.answer,
     grounded: out.grounded,
+    refused: out.refused,
     confidence: out.confidence,
+    citationCheck: out.citationCheck,
     citations: out.citations.map((ct) => ({
       marker: ct.marker,
+      supported: ct.supported,
       chunkId: String(ct.chunk._id),
       documentId: String(ct.chunk.documentId),
       filename: ct.filename,
@@ -106,6 +115,7 @@ async function computeAnswer({ workspace, question, settings: s, usage, onRetrie
 }
 
 export const REFUSAL = "I couldn't find this in the provided documents.";
+const REFUSED_CHECK = { status: 'refused', statements: [] };
 
 /**
  * Pure grounding step shared by the API and the offline eval (no DB access).
@@ -113,7 +123,11 @@ export const REFUSAL = "I couldn't find this in the provided documents.";
  * chunks: ranked `{ text, pageNumber, score }[]`. If the top score is below
  * `threshold` (or there are no chunks) the answer is a refusal without calling
  * the LLM (`gated: true`). Otherwise the LLM answers from numbered context and
- * its [n] markers are mapped back to chunks (all retrieved chunks if none cited).
+ * its [n] markers are mapped back to chunks. Only passages the answer cites are returned as
+ * citations, and each cited statement is checked against its passages (citationCheck.js).
+ *
+ * refused:  the answer is the refusal text
+ * grounded: not refused, and at least one statement is supported by a passage it cites
  */
 export async function generateGroundedAnswer({
   question,
@@ -122,6 +136,7 @@ export async function generateGroundedAnswer({
   threshold = 0.15,
   minCoverage = 0,
   docNameOf = () => 'doc',
+  onToken,
 }) {
   const topScore = chunks[0]?.score ?? 0;
   const confidence = Number(topScore.toFixed(4));
@@ -129,28 +144,48 @@ export async function generateGroundedAnswer({
 
   // Not enough signal → refuse rather than hallucinate.
   if (chunks.length === 0 || topScore < threshold || coverage < minCoverage) {
-    return { answer: REFUSAL, grounded: false, confidence, coverage, citations: [], gated: true };
+    return { answer: REFUSAL, grounded: false, refused: true, confidence, coverage, citations: [], citationCheck: REFUSED_CHECK, gated: true };
   }
 
-  const { prompt, quarantined } = buildPrompt(question, chunks, docNameOf);
-  const raw = (await llm.complete({ system: SYSTEM_PROMPT, prompt, temperature: 0.1, maxTokens: 800 })).trim();
-  const { answer, leaked } = filterAnswer(raw, chunks, SYSTEM_PROMPT);
+  const { prompt, quarantined, passages } = buildPrompt(question, chunks, docNameOf);
+  const request = { system: SYSTEM_PROMPT, prompt, temperature: 0.1, maxTokens: 800 };
+  const stream = onToken && llm.stream ? new StreamFilter(chunks, SYSTEM_PROMPT) : null;
+  let raw = '';
+  if (stream) {
+    for await (const delta of llm.stream(request)) {
+      raw += delta;
+      const text = stream.push(delta);
+      if (text) onToken(text);
+    }
+  } else {
+    raw = await llm.complete(request);
+  }
+  raw = raw.trim();
+  const { answer: filtered, leaked } = filterAnswer(raw, chunks, SYSTEM_PROMPT);
+  const tail = stream?.end(filtered);
+  if (tail) onToken(tail);
   const usage = { promptChars: SYSTEM_PROMPT.length + prompt.length, completionChars: raw.length };
 
-  // Map cited [n] back to real chunks.
-  const citedNums = [...new Set([...answer.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])))]
-    .filter((n) => n >= 1 && n <= chunks.length);
-  const citeSource = citedNums.length ? citedNums : chunks.map((_, i) => i + 1); // fall back to all retrieved
+  const refused = /couldn['’]?t find this in the provided documents/i.test(filtered);
+  const answer = refused ? filtered : normalizeMarkers(filtered);
+  // Nothing cited → no citations: the answer is reported as uncited, not as backed by everything retrieved.
+  const check = refused ? { ...REFUSED_CHECK, cited: [] } : checkCitations(answer, passages);
 
-  const grounded = !/couldn'?t find this in the provided documents/i.test(answer);
   return {
     answer,
-    grounded,
+    grounded: check.status === 'supported' || check.status === 'partial',
+    refused,
     confidence,
     coverage,
-    citations: citeSource.map((n) => ({ marker: n, chunk: chunks[n - 1], filename: docNameOf(chunks[n - 1]) })),
+    citations: check.cited.map((n) => ({
+      marker: n,
+      chunk: chunks[n - 1],
+      filename: docNameOf(chunks[n - 1]),
+      supported: check.statements.some((st) => st.supported && st.markers.includes(n)),
+    })),
+    citationCheck: { status: check.status, statements: check.statements },
     gated: false,
-    safety: { quarantinedSentences: quarantined, answerFiltered: leaked || answer !== raw },
+    safety: { quarantinedSentences: quarantined, answerFiltered: leaked || filtered !== raw },
     usage,
   };
 }
@@ -176,6 +211,7 @@ async function logQuery({ workspaceId, userId, question, result, started }) {
       confidence: result.confidence,
       citedChunkIds: result.citations.map((c) => c.chunkId),
       citations: result.citations,
+      citationStatus: result.citationCheck?.status,
       llmProvider: result.llmProvider,
       latencyMs: Date.now() - started,
       cached: Boolean(result.cached),

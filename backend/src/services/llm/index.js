@@ -28,6 +28,7 @@ export function getLLMProvider(name = config.llmProvider) {
           baseUrl: 'https://api.groq.com/openai/v1',
           model: config.groq.model,
           label: 'groq',
+          timeoutMs: config.timeouts.llmMs,
         });
         break;
       case 'openai':
@@ -36,6 +37,7 @@ export function getLLMProvider(name = config.llmProvider) {
           baseUrl: config.openai.baseUrl,
           model: config.openai.model,
           label: 'openai',
+          timeoutMs: config.timeouts.llmMs,
         });
         break;
       case 'extractive':
