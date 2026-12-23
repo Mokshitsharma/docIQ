@@ -4,13 +4,14 @@
  *
  *   npm run eval:llm                       # Groq; needs GROQ_API_KEY in backend/.env
  *   npm run eval:llm -- --llm gemini       # or gemini / openai
- *   npm run eval:llm -- --tpm 6000         # tokens-per-minute limit used to pace the calls
+ *   npm run eval:llm -- --tpm 8000 --rpd 100   # limits used to pace the calls (Groq free plan, default)
  *   npm run eval:llm -- --limit 5          # only the first 5 open questions
  *
  * One call per question, with the app's default retrieval, prompt and citation check. Every answer
- * is saved at once to eval/results/llm-<provider>.json. The run stops at the first provider error
- * (quota included); running it again continues with the open questions. Metrics are written only
- * when all questions are answered.
+ * is saved at once to eval/results/llm-<provider>.json, so the run can be stopped at any time and
+ * the same command continues with the open questions. A per-minute limit is waited out; at a daily
+ * limit the run stops and is continued the next day. A question without an answer stays open and is
+ * reported as open. Metrics are printed only when all questions are answered.
  *
  * The 71 questions have been used to compare retrieval modes, so they are a development set.
  */
@@ -44,55 +45,75 @@ export function llmMetrics(rows) {
       refusal_accuracy: boot(rows.filter((r) => !r.answerable).map(refused)),
       citation_accuracy: boot(answered.map((r) => r.citesEvidence)),
       uncited_answers: boot(answered.map((r) => r.citationStatus === 'uncited')),
+      overall_accuracy: boot(rows.map((r) => (r.answerable ? !refused(r) && r.hasGoldAnswer : refused(r)))),
       supported_statements: boot(answered.flatMap((r) => r.statements.map((s) => s.supported === true))),
     };
   };
   return { llm_alone: summary((r) => r.refused), with_app_gates: summary((r) => r.refused || r.gatedByApp) };
 }
 
-async function main() {
-  const args = process.argv.slice(2);
-  const opt = (f, d) => (args.includes(f) ? args[args.indexOf(f) + 1] : d);
-  const name = opt('--llm', 'groq');
-  const tpm = Number(opt('--tpm', 6000));
-  const limit = Number(opt('--limit', Infinity));
-  const llm = getLLMProvider(name);
-  if (llm.name !== name || name === 'extractive') {
-    console.error(`No key for "${name}": set ${name.toUpperCase()}_API_KEY in backend/.env, then run this again.`);
-    process.exit(2);
-  }
-  const model = config[name].model;
-  const out = opt('--out', path.join(__dirname, 'results', `llm-${name}.json`));
+const DAY = 86_400_000;
+const MINUTE_RETRIES = 5;
 
-  const { spec, sources } = await loadDataset();
-  const chunks = await buildChunks(sources);
+/** Is this 429 about a daily limit (stop) rather than a per-minute one (wait and go on)? */
+export function isDailyLimit(err) {
+  return /per day|\((?:TPD|RPD)\)|daily/i.test(err.message) || (err.retryAfterS || 0) > 600;
+}
+
+/**
+ * Ask the open questions one at a time and save after each. Returns the saved state.
+ * A question counts as answered only when the model returned text; anything else stays open.
+ */
+export async function runLlmEval({
+  llm, model, spec, chunks, out, tpm = 8000, rpd = 100, limit = Infinity,
+  now = Date.now, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), log = console.log,
+}) {
   const index = new BM25Index(chunks.map((c) => c.text));
   const saved = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, 'utf8')) : null;
   if (saved && saved.model !== model) throw new Error(`${out} holds answers of ${saved.model}; use --out for ${model}`);
   const rows = saved?.rows || [];
+  let requests = saved?.requests || []; // times of all requests, for the limit per 24 hours
+  const total = spec.cases.length;
   const done = new Set(rows.map((r) => r.id));
   const open = spec.cases.filter((c) => !done.has(c.id)).slice(0, limit);
-  console.log(`${name} ${model}: ${done.size} of ${spec.cases.length} answered before, ${open.length} to ask now`);
+  log(`${llm.name} ${model}: ${rows.length} of ${total} answered before, ${open.length} to ask now`);
 
-  const save = (stopped) => {
-    const complete = rows.length === spec.cases.length;
-    fs.writeFileSync(out, JSON.stringify({
-      model, dataset: 'public-docs-qa.json (development set)', retrieval: 'bm25, top 5', questions: spec.cases.length, answered: rows.length, complete,
-      ...(stopped ? { stopped } : {}), metrics: complete ? llmMetrics(rows) : null, rows,
-    }, null, 2) + '\n');
-    return complete;
+  const save = (stopped = null) => {
+    const state = {
+      model, dataset: 'public-docs-qa.json (development set)', retrieval: 'bm25, top 5',
+      questions: total, answered: rows.length, unanswered: spec.cases.filter((c) => !rows.some((r) => r.id === c.id)).map((c) => c.id),
+      complete: rows.length === total, stopped, metrics: rows.length === total ? llmMetrics(rows) : null, requests, rows,
+    };
+    fs.writeFileSync(`${out}.tmp`, JSON.stringify(state, null, 2) + '\n');
+    fs.renameSync(`${out}.tmp`, out); // a crash while writing must not lose the earlier answers
+    return state;
   };
 
-  let stopped = null;
-  for (const [i, c] of open.entries()) {
+  let nextAt = 0;
+  for (const c of open) {
     const ranked = rankBm25(c.question, index, TOP_K).map((r) => ({ ...chunks[r.index], score: r.score }));
     let res;
-    try {
-      // Refusal gates off, so the LLM's own refusals are measured; the gates are applied to the saved rows.
-      res = await generateGroundedAnswer({ question: c.question, chunks: ranked, llm, threshold: -Infinity, docNameOf: (ch) => ch.docId });
-    } catch (err) {
-      stopped = `${err.llmStatus === 429 ? 'quota or rate limit' : 'provider error'}: ${String(err.message).slice(0, 200)}`;
-      break;
+    for (let attempt = 1; !res; attempt++) {
+      requests = requests.filter((t) => now() - t < DAY);
+      if (requests.length >= rpd) return save(`daily limit: ${rpd} requests in the last 24 hours; next one possible ${new Date(requests[0] + DAY).toISOString()}`);
+      if (nextAt > now()) await sleep(nextAt - now());
+      requests.push(now());
+      const askedAt = now();
+      try {
+        // Refusal gates off, so the LLM's own refusals are measured; the gates are applied to the saved rows.
+        const r = await generateGroundedAnswer({ question: c.question, chunks: ranked, llm, threshold: -Infinity, docNameOf: (ch) => ch.docId });
+        // Prompt and the reserved output both count against the tokens-per-minute limit (about 4 characters a token).
+        nextAt = askedAt + ((r.usage.promptChars / 4 + MAX_OUTPUT_TOKENS) / tpm) * 60_000;
+        if (r.usage.completionChars > 0) res = r;
+        else if (attempt >= 2) return save(`${c.id}: the model returned an empty answer twice; it stays open`);
+      } catch (err) {
+        const why = String(err.message).slice(0, 300);
+        if (err.llmStatus === 429 && isDailyLimit(err)) return save(`daily limit of the provider: ${why}`);
+        const wait = err.llmStatus === 429 || err.llmStatus >= 500 || err.name === 'TimeoutError';
+        if (!wait || attempt > MINUTE_RETRIES) return save(`${err.llmStatus === 429 ? 'rate limit' : 'provider error'}: ${why}`);
+        nextAt = now() + (err.retryAfterS ? (err.retryAfterS + 1) * 1000 : 60_000);
+        log(`  ${c.id}: ${err.llmStatus || err.name}, waiting ${Math.round((nextAt - now()) / 1000)} s`);
+      }
     }
     rows.push({
       id: c.id,
@@ -106,20 +127,42 @@ async function main() {
       statements: res.citationCheck.statements,
     });
     save();
-    console.log(`  ${rows.length}/${spec.cases.length} ${c.id} ${res.refused ? 'refused' : res.citationCheck.status}`);
-    if (res.usage && i < open.length - 1) {
-      const tokens = res.usage.promptChars / 4 + MAX_OUTPUT_TOKENS;
-      await new Promise((r) => setTimeout(r, (tokens / tpm) * 60_000));
-    }
+    log(`  ${rows.length}/${total} ${c.id} ${res.refused ? 'refused' : res.citationCheck.status}`);
   }
+  return save();
+}
 
-  const complete = save(stopped);
-  if (stopped) console.log(`STOPPED (${stopped})`);
-  if (!complete) {
-    console.log(`Incomplete: ${rows.length} of ${spec.cases.length}. No metrics reported. Run the same command again to continue.`);
-    process.exit(stopped ? 1 : 0);
+const show = (m) => (m.n ? `${(m.value * 100).toFixed(1)}%  95% CI [${(m.ci[0] * 100).toFixed(1)}, ${(m.ci[1] * 100).toFixed(1)}]  n=${m.n}` : 'n/a');
+
+async function main() {
+  const args = process.argv.slice(2);
+  const opt = (f, d) => (args.includes(f) ? args[args.indexOf(f) + 1] : d);
+  const name = opt('--llm', 'groq');
+  const llm = getLLMProvider(name);
+  if (llm.name !== name || name === 'extractive') {
+    console.error(`No key for "${name}": set ${name.toUpperCase()}_API_KEY in backend/.env, then run this again.`);
+    process.exit(2);
   }
-  console.log(JSON.stringify(llmMetrics(rows), null, 1));
+  const { spec, sources } = await loadDataset();
+  const state = await runLlmEval({
+    llm, spec,
+    model: config[name].model,
+    chunks: await buildChunks(sources),
+    out: opt('--out', path.join(__dirname, 'results', `llm-${name}.json`)),
+    tpm: Number(opt('--tpm', 8000)),
+    rpd: Number(opt('--rpd', 100)),
+    limit: Number(opt('--limit', Infinity)),
+  });
+  if (state.stopped) console.log(`STOPPED: ${state.stopped}`);
+  if (!state.complete) {
+    console.log(`INCOMPLETE: ${state.answered} of ${state.questions} answered, ${state.unanswered.length} still open (counted neither right nor wrong). No accuracy yet. Run the same command again to continue.`);
+    process.exitCode = state.stopped && !state.stopped.startsWith('daily limit') ? 1 : 0;
+    return;
+  }
+  for (const [title, m] of Object.entries(state.metrics)) {
+    console.log(`\n${title}`);
+    for (const [k, v] of Object.entries(m)) console.log(`  ${k.padEnd(21)} ${show(v)}`);
+  }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
