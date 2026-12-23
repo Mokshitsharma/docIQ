@@ -70,10 +70,12 @@
     "confidenceThreshold": {
       "value": 0.15,
       "appliedTo": [
+        "bm25",
         "vector",
-        "hybrid"
+        "hybrid",
+        "hybrid-rrf"
       ],
-      "note": "bm25 and hybrid-rrf scores are not on the app 0-1 scale, so no score gate; refusal comes from the answer step only"
+      "note": "app scores in [0,1]: bm25 = share of the maximum possible BM25 score, vector/hybrid from (cos+1)/2, hybrid-rrf = rank only (never below the threshold in practice)"
     },
     "hybrid": {
       "overFetch": "4x topK",
@@ -153,19 +155,19 @@
           ]
         },
         "refusalAccuracy": {
-          "value": 0.1538,
+          "value": 0.2308,
           "n": 13,
           "ci": [
             0,
-            0.3846
+            0.4615
           ]
         },
         "overallAccuracy": {
-          "value": 0.6056,
+          "value": 0.6197,
           "n": 71,
           "ci": [
-            0.493,
-            0.7183
+            0.507,
+            0.7324
           ]
         },
         "falseRefusalRate": {
@@ -214,7 +216,11 @@
           }
         }
       },
-      "gate": null
+      "gate": {
+        "threshold": 0.15,
+        "minTopScore": 0.1299,
+        "refusedByGate": 2
+      }
     },
     {
       "name": "vector:local",
@@ -549,7 +555,11 @@
           }
         }
       },
-      "gate": null
+      "gate": {
+        "threshold": 0.15,
+        "minTopScore": 0.9541,
+        "refusedByGate": 0
+      }
     },
     {
       "name": "vector:minilm",
@@ -884,7 +894,11 @@
           }
         }
       },
-      "gate": null
+      "gate": {
+        "threshold": 0.15,
+        "minTopScore": 0.9612,
+        "refusedByGate": 0
+      }
     }
   ],
   "comparisons": [
@@ -925,10 +939,10 @@
       "a": "hybrid:local",
       "b": "bm25",
       "metric": "overallAccuracy",
-      "diff": 0.0141,
+      "diff": 0,
       "n": 71,
       "ci": [
-        -0.0282,
+        -0.0563,
         0.0563
       ]
     },
@@ -969,10 +983,10 @@
       "a": "hybrid-rrf:local",
       "b": "bm25",
       "metric": "overallAccuracy",
-      "diff": -0.0141,
+      "diff": -0.0282,
       "n": 71,
       "ci": [
-        -0.0563,
+        -0.0845,
         0.0282
       ]
     },
@@ -1013,10 +1027,10 @@
       "a": "hybrid:minilm",
       "b": "bm25",
       "metric": "overallAccuracy",
-      "diff": 0,
+      "diff": -0.0141,
       "n": 71,
       "ci": [
-        0,
+        -0.0423,
         0
       ]
     },
@@ -1057,10 +1071,10 @@
       "a": "hybrid-rrf:minilm",
       "b": "bm25",
       "metric": "overallAccuracy",
-      "diff": -0.0141,
+      "diff": -0.0282,
       "n": 71,
       "ci": [
-        -0.0423,
+        -0.0704,
         0
       ]
     },
@@ -1068,11 +1082,11 @@
       "a": "bm25+coverageGate",
       "b": "bm25",
       "metric": "overallAccuracy",
-      "diff": 0.0563,
+      "diff": 0.0423,
       "n": 71,
       "ci": [
-        -0.0282,
-        0.1549
+        -0.0423,
+        0.1408
       ]
     },
     {
@@ -1630,8 +1644,8 @@
       {
         "id": "unans-12",
         "rank": null,
-        "refused": false,
-        "correct": false,
+        "refused": true,
+        "correct": true,
         "coverage": 0.0272
       },
       {
@@ -4638,7 +4652,8 @@
     ]
   },
   "meta": {
-    "generatedBy": "node eval/run.js",
-    "node": "v24.19.0"
+    "generatedBy": "node eval/eval.js",
+    "node": "v24.19.0",
+    "durationMs": 61641
   }
 }

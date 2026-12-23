@@ -59,6 +59,7 @@ async function computeAnswer({ workspace, question, settings: s, usage, onRetrie
     topK: s.topK,
     strategy: s.retrievalStrategy,
     embeddingProvider: s.embeddingProvider,
+    contentVersion: workspace.contentVersion || 0,
   });
   onRetrieved?.(chunks.map(toRetrievedMeta));
 

@@ -161,7 +161,9 @@ function validateSetting(key, value) {
         ? null
         : 'must be a number in [0, 1]';
     case 'retrievalStrategy':
-      return ['vector', 'hybrid'].includes(value) ? null : 'must be "vector" or "hybrid"';
+      return ['vector', 'hybrid', 'bm25', 'hybrid-rrf'].includes(value)
+        ? null
+        : 'must be one of vector|hybrid|bm25|hybrid-rrf';
     case 'llmProvider':
       return ['gemini', 'groq', 'openai', 'extractive'].includes(value)
         ? null

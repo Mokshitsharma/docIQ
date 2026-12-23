@@ -18,7 +18,7 @@ const FIELDS = [
     key: 'retrievalStrategy',
     label: 'Retrieval strategy',
     type: 'select',
-    options: ['vector', 'hybrid'],
+    options: ['bm25', 'hybrid-rrf', 'hybrid', 'vector'],
   },
   {
     key: 'llmProvider',

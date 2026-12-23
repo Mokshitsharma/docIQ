@@ -8,13 +8,13 @@
  *
  * Pipeline (same code as the API): eval/corpus/*.txt → parser → chunker (app
  * default chunk size/overlap) → embeddings → MemoryVectorStore / BM25 →
- * rankCandidates() → generateGroundedAnswer() with the configured LLM.
+ * the app's ranking functions → generateGroundedAnswer() with the configured LLM.
  *
  * Retrievers compared (ablation):
- *   bm25        Okapi BM25 over every chunk (src/services/retrieval/bm25.js)
+ *   bm25        Okapi BM25 over every chunk (app strategy "bm25", the default)
  *   vector      cosine similarity only (app strategy "vector")
  *   hybrid      app strategy "hybrid": vector top-4k, re-scored 0.7·vector + 0.3·BM25-lite
- *   hybrid-rrf  reciprocal-rank fusion (k=60) of full BM25 and full vector rankings (eval-only)
+ *   hybrid-rrf  reciprocal-rank fusion (k=60) of full BM25 and full vector rankings (app strategy "hybrid-rrf")
  * each with the `local` hashed bag-of-words embedder (app default) and, if
  * installed, `minilm` (all-MiniLM-L6-v2).
  *
@@ -37,6 +37,9 @@ import { MemoryVectorStore } from '../src/services/retrieval/vectorStore.js';
 import { BM25Index } from '../src/services/retrieval/bm25.js';
 import {
   rankCandidates,
+  rankBm25,
+  rankRrf,
+  RRF_K,
   clamp01,
   HYBRID_OVERFETCH,
   HYBRID_WEIGHTS,
@@ -57,7 +60,6 @@ const CORPUS_DIR = path.join(__dirname, 'corpus');
 
 const TOP_K = 5;
 const KS = [1, 3, 5];
-const RRF_K = 60;
 const BOOT = { resamples: 10000, seed: 1234, alpha: 0.05 };
 // Fixed here (not read from .env) so committed results are reproducible.
 // These equal the app defaults (DEFAULT_CHUNK_SIZE / DEFAULT_CHUNK_OVERLAP / DEFAULT_CONFIDENCE_THRESHOLD).
@@ -96,8 +98,8 @@ function makeRetrievers(chunks, bm25, store) {
 
   return {
     bm25: {
-      gate: false,
-      run: async (q) => bm25.search(q, TOP_K).map((r) => ({ chunk: chunks[r.index], score: r.score })),
+      gate: true,
+      run: async (q) => rankBm25(q, bm25, TOP_K).map((r) => ({ chunk: chunks[r.index], score: r.score })),
     },
     vector: {
       gate: true,
@@ -116,16 +118,10 @@ function makeRetrievers(chunks, bm25, store) {
         }),
     },
     'hybrid-rrf': {
-      gate: false,
+      gate: true,
       run: async (q, qVec) => {
-        const fused = new Map();
-        const add = (idx, rank) => fused.set(idx, (fused.get(idx) || 0) + 1 / (RRF_K + rank));
-        bm25.search(q, chunks.length).forEach((r, i) => add(r.index, i + 1));
-        (await store.query(qVec, { topK: chunks.length })).forEach((h, i) => add(Number(h.id), i + 1));
-        return [...fused.entries()]
-          .sort((a, b) => b[1] - a[1] || a[0] - b[0])
-          .slice(0, TOP_K)
-          .map(([idx, score]) => ({ chunk: chunks[idx], score }));
+        const ranking = (await store.query(qVec, { topK: chunks.length })).map((h) => Number(h.id));
+        return rankRrf(q, bm25, ranking, TOP_K).map((r) => ({ chunk: chunks[r.index], score: r.score }));
       },
     },
   };
@@ -316,8 +312,8 @@ export async function runEval({
       llm: llm.name,
       confidenceThreshold: {
         value: THRESHOLD,
-        appliedTo: ['vector', 'hybrid'],
-        note: 'bm25 and hybrid-rrf scores are not on the app 0-1 scale, so no score gate; refusal comes from the answer step only',
+        appliedTo: ['bm25', 'vector', 'hybrid', 'hybrid-rrf'],
+        note: 'app scores in [0,1]: bm25 = share of the maximum possible BM25 score, vector/hybrid from (cos+1)/2, hybrid-rrf = rank only (never below the threshold in practice)',
       },
       hybrid: { overFetch: `${HYBRID_OVERFETCH}x topK`, weights: HYBRID_WEIGHTS, keyword: 'BM25-lite over the over-fetched candidates' },
       rrf: { k: RRF_K },

@@ -14,6 +14,8 @@ const STOPWORDS = new Set(
     'must shall should would could under any all such').split(' ')
 );
 
+const TF_BASE = 65536;
+
 export function bm25Tokenize(text) {
   return (text || '')
     .toLowerCase()
@@ -24,38 +26,68 @@ export function bm25Tokenize(text) {
     .filter((w) => w.length > 1 && !STOPWORDS.has(w));
 }
 
+/**
+ * Stored as an inverted index (term → packed doc/tf numbers, about 8 bytes per posting) and never
+ * keeps the texts, so an index per workspace fits on a 512 MB instance.
+ */
 export class BM25Index {
-  constructor(texts, { k1 = 1.2, b = 0.75 } = {}) {
+  constructor(texts = [], { k1 = 1.2, b = 0.75 } = {}) {
     this.k1 = k1;
     this.b = b;
-    this.docs = texts.map((t) => {
-      const tf = new Map();
-      const toks = bm25Tokenize(t);
-      for (const w of toks) tf.set(w, (tf.get(w) || 0) + 1);
-      return { tf, len: toks.length };
-    });
-    this.N = this.docs.length;
-    this.avgLen = this.docs.reduce((n, d) => n + d.len, 0) / Math.max(this.N, 1) || 1;
-    this.df = new Map();
-    for (const d of this.docs) for (const w of d.tf.keys()) this.df.set(w, (this.df.get(w) || 0) + 1);
+    this.postings = new Map(); // term → [doc * TF_BASE + tf, ...]
+    this.lens = [];
+    this.totalLen = 0;
+    this.postingCount = 0;
+    for (const t of texts) this.add(t);
+  }
+
+  add(text) {
+    const doc = this.lens.length;
+    const tf = new Map();
+    const toks = bm25Tokenize(text);
+    for (const w of toks) tf.set(w, (tf.get(w) || 0) + 1);
+    for (const [w, f] of tf) {
+      const list = this.postings.get(w);
+      if (list) list.push(doc * TF_BASE + f);
+      else this.postings.set(w, [doc * TF_BASE + f]);
+    }
+    this.lens.push(toks.length);
+    this.totalLen += toks.length;
+    this.postingCount += tf.size;
+  }
+
+  get N() {
+    return this.lens.length;
+  }
+
+  get avgLen() {
+    return this.totalLen / Math.max(this.N, 1) || 1;
   }
 
   idf(term) {
-    const df = this.df.get(term) || 0;
+    const df = this.postings.get(term)?.length || 0;
     return Math.log(1 + (this.N - df + 0.5) / (df + 0.5));
   }
 
   score(query) {
-    const terms = [...new Set(bm25Tokenize(query))];
-    return this.docs.map((d) => {
-      let s = 0;
-      for (const t of terms) {
-        const f = d.tf.get(t);
-        if (!f) continue;
-        s += (this.idf(t) * f * (this.k1 + 1)) / (f + this.k1 * (1 - this.b + (this.b * d.len) / this.avgLen));
+    const { k1, b, avgLen } = this;
+    const scores = new Array(this.N).fill(0);
+    for (const t of new Set(bm25Tokenize(query))) {
+      const idf = this.idf(t);
+      for (const p of this.postings.get(t) || []) {
+        const doc = Math.floor(p / TF_BASE);
+        const f = p % TF_BASE;
+        scores[doc] += (idf * f * (k1 + 1)) / (f + k1 * (1 - b + (b * this.lens[doc]) / avgLen));
       }
-      return s;
-    });
+    }
+    return scores;
+  }
+
+  /** Upper bound of a document's score for this query; dividing by it puts scores on a 0-1 scale. */
+  maxScore(query) {
+    let s = 0;
+    for (const t of new Set(bm25Tokenize(query))) s += this.idf(t) * (this.k1 + 1);
+    return s;
   }
 
   /** Top-k documents by BM25 score; ties broken by index for determinism. Zero-score docs are dropped. */
