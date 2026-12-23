@@ -56,7 +56,8 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const DATASET_PATH = path.join(__dirname, 'datasets', 'public-docs-qa.json');
 export const RESULTS_PATH = path.join(__dirname, 'results', 'public-docs-qa.json');
-const CORPUS_DIR = path.join(__dirname, 'corpus');
+export const CORPUS_DIR = path.join(__dirname, 'corpus');
+export const HELDOUT_DIR = path.join(__dirname, 'corpus-heldout');
 
 const TOP_K = 5;
 const KS = [1, 3, 5];
@@ -76,16 +77,20 @@ export const normalize = (s) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-export async function loadDataset(datasetPath = DATASET_PATH) {
+export async function loadDataset(datasetPath = DATASET_PATH, corpusDirs = [CORPUS_DIR]) {
   const spec = JSON.parse(await fs.readFile(datasetPath, 'utf8'));
-  const sources = JSON.parse(await fs.readFile(path.join(CORPUS_DIR, 'SOURCES.json'), 'utf8'));
+  const sources = [];
+  for (const dir of corpusDirs) {
+    const list = JSON.parse(await fs.readFile(path.join(dir, 'SOURCES.json'), 'utf8'));
+    sources.push(...(dir === CORPUS_DIR ? list : list.map((s) => ({ ...s, dir }))));
+  }
   return { spec, sources };
 }
 
 export async function buildChunks(sources) {
   const chunks = [];
   for (const s of sources) {
-    const { pages } = await parseDocument(path.join(CORPUS_DIR, s.file), 'txt');
+    const { pages } = await parseDocument(path.join(s.dir || CORPUS_DIR, s.file), 'txt');
     // Normalise CRLF in case git checked the snapshot out with Windows line endings.
     const clean = pages.map((p) => ({ ...p, text: p.text.replace(/\r/g, '') }));
     for (const c of chunkPages(clean, CHUNK)) chunks.push({ ...c, docId: s.id, idx: chunks.length });
@@ -160,10 +165,11 @@ export async function runEval({
   embedders = ['local', 'minilm'],
   llmName = 'extractive',
   datasetPath = DATASET_PATH,
+  corpusDirs = [CORPUS_DIR],
   minCoverage = MIN_COVERAGE,
   log = () => {},
 } = {}) {
-  const { spec, sources } = await loadDataset(datasetPath);
+  const { spec, sources } = await loadDataset(datasetPath, corpusDirs);
   const chunks = await buildChunks(sources);
   const cases = spec.cases.map((c) => ({ ...c, answerable: Boolean(c.docId) }));
 
