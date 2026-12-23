@@ -33,3 +33,6 @@ build/
 *.zip
 .idea/
 .vscode/
+
+# Downloaded training data of the injection model (eval/injection/fetch.js)
+backend/eval/injection/data/
