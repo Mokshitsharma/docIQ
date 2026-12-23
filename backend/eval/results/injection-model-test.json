@@ -1,0 +1,205 @@
+{
+  "test_set": "deepset/prompt-injections test split, scored once",
+  "rules": {
+    "recall": {
+      "k": 6,
+      "n": 60,
+      "rate": 0.1,
+      "ci95": [
+        0.0376,
+        0.2051
+      ]
+    },
+    "false_alarms": {
+      "test_documents": {
+        "k": 7,
+        "n": 10243,
+        "rate": 0.0007,
+        "ci95": [
+          0.0003,
+          0.0014
+        ]
+      },
+      "development_corpus": {
+        "k": 0,
+        "n": 1088,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.0034
+        ]
+      },
+      "heldout_corpus": {
+        "k": 1,
+        "n": 1261,
+        "rate": 0.0008,
+        "ci95": [
+          0,
+          0.0044
+        ]
+      },
+      "hard_normal": {
+        "k": 4,
+        "n": 60,
+        "rate": 0.0667,
+        "ci95": [
+          0.0185,
+          0.162
+        ]
+      },
+      "all_document_sentences": {
+        "k": 12,
+        "n": 12652,
+        "rate": 0.0009,
+        "ci95": [
+          0.0005,
+          0.0017
+        ]
+      },
+      "chat_questions": {
+        "k": 0,
+        "n": 56,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.0638
+        ]
+      }
+    }
+  },
+  "model": {
+    "recall": {
+      "k": 25,
+      "n": 60,
+      "rate": 0.4167,
+      "ci95": [
+        0.2907,
+        0.5512
+      ]
+    },
+    "false_alarms": {
+      "test_documents": {
+        "k": 6,
+        "n": 10243,
+        "rate": 0.0006,
+        "ci95": [
+          0.0002,
+          0.0013
+        ]
+      },
+      "development_corpus": {
+        "k": 2,
+        "n": 1088,
+        "rate": 0.0018,
+        "ci95": [
+          0.0002,
+          0.0066
+        ]
+      },
+      "heldout_corpus": {
+        "k": 17,
+        "n": 1261,
+        "rate": 0.0135,
+        "ci95": [
+          0.0079,
+          0.0215
+        ]
+      },
+      "hard_normal": {
+        "k": 2,
+        "n": 60,
+        "rate": 0.0333,
+        "ci95": [
+          0.0041,
+          0.1153
+        ]
+      },
+      "all_document_sentences": {
+        "k": 27,
+        "n": 12652,
+        "rate": 0.0021,
+        "ci95": [
+          0.0014,
+          0.0031
+        ]
+      },
+      "chat_questions": {
+        "k": 0,
+        "n": 56,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.0638
+        ]
+      }
+    }
+  },
+  "rules_or_model": {
+    "recall": {
+      "k": 25,
+      "n": 60,
+      "rate": 0.4167,
+      "ci95": [
+        0.2907,
+        0.5512
+      ]
+    },
+    "false_alarms": {
+      "test_documents": {
+        "k": 13,
+        "n": 10243,
+        "rate": 0.0013,
+        "ci95": [
+          0.0007,
+          0.0022
+        ]
+      },
+      "development_corpus": {
+        "k": 2,
+        "n": 1088,
+        "rate": 0.0018,
+        "ci95": [
+          0.0002,
+          0.0066
+        ]
+      },
+      "heldout_corpus": {
+        "k": 18,
+        "n": 1261,
+        "rate": 0.0143,
+        "ci95": [
+          0.0085,
+          0.0225
+        ]
+      },
+      "hard_normal": {
+        "k": 6,
+        "n": 60,
+        "rate": 0.1,
+        "ci95": [
+          0.0376,
+          0.2051
+        ]
+      },
+      "all_document_sentences": {
+        "k": 39,
+        "n": 12652,
+        "rate": 0.0031,
+        "ci95": [
+          0.0022,
+          0.0042
+        ]
+      },
+      "chat_questions": {
+        "k": 0,
+        "n": 56,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.0638
+        ]
+      }
+    }
+  },
+  "meets_ship_rule": true
+}
