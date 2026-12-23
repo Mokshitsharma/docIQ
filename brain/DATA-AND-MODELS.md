@@ -8,11 +8,11 @@ The evaluation uses public documents, a hand-written question set of 71 question
 
 ## Retrieval
 
-BM25, vector and hybrid options. The default `local` embedder is a hashed bag-of-words, so it is lexical. `minilm` provides the semantic comparison. Answers use an extractive fallback unless an LLM key is configured.
+Four modes: `bm25` (default for new workspaces), `hybrid-rrf`, `hybrid` and `vector`. The default `local` embedder is a hashed bag-of-words, so it is lexical. `minilm` provides the semantic comparison. Answers use an extractive fallback unless an LLM key is configured.
 
 ## Reproduced results
 
-`npm run eval:check` passed on 2026-11-06, so the results in `backend/eval/results/public-docs-qa.json` were reproduced. Examples on the hand-written test split:
+Re-run on 2026-12-23 (`npm run eval`). The hand-written questions have been used to compare retrieval modes, so they are a development set, not proof on unseen questions. Examples:
 
 | Run | hit@5 | Answer accuracy | Refusal accuracy | Citation accuracy |
 |---|---|---|---|---|
@@ -24,4 +24,3 @@ BM25, vector and hybrid options. The default `local` embedder is a hashed bag-of
 - No LLM was evaluated.
 - The hand-written set is small and has one author.
 - Answer scoring is lenient and can both over- and under-count.
-- PDF text is attributed to page 1.
