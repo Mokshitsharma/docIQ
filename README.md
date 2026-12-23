@@ -294,13 +294,19 @@ overall accuracy and writes `eval/results/gate-tuning.json`. It is now the app d
   the extractive fallback. With `GROQ_API_KEY` in `backend/.env`, `npm run eval:llm` asks the 71 questions
   once each, paced for a 6,000 tokens-per-minute limit, stops on a quota error and continues on the next run.
   Those numbers have not been produced.
-- **The injection filter is a list of rules.** It catches 6 of the 60 attacks (10%) in the test split of the public
-  [`deepset/prompt-injections`](https://huggingface.co/datasets/deepset/prompt-injections) set, with no false
-  alarm on 1,088 normal sentences. A small TF-IDF classifier trained on that set's train split raised this to
-  42 of 60 but flagged 586 of the 1,088 normal sentences (53.9%), so it is not used
-  (`npm run eval:injection`, [result](./backend/eval/results/injection-classifier.json)).
+- **The injection filter misses most attacks.** Rules plus a small classifier catch 25 of the 60 attacks
+  (42%) in the test split of the public
+  [`deepset/prompt-injections`](https://huggingface.co/datasets/deepset/prompt-injections) set, scored once; the rules
+  alone catch 6. They wrongly flag 39 of 12,652 normal document sentences (0.3%), but 18 of 1,261
+  (1.4%) in the four held-out documents, and 6 of 60 normal sentences written to look like instructions.
+  A flagged sentence is removed before the model sees it. `INJECTION_MODEL=false` uses the rules alone
+  ([result](./backend/eval/results/injection-model-test.json)).
 - **Short documents and the refusal gate.** The 0.30 coverage threshold weighs words over the retrieved chunks.
   With only one or two chunks, it can refuse a question the text answers.
+- **New documents are harder.** On 42 questions about four documents never used in development (written by an AI
+  model, committed before the only run), BM25 put the right passage in the top 5 for 27 of 31 answerable questions
+  (87%, 95% CI 70-96%), against 98.3% above. The no-LLM answers were right for 6 of 31, and 9 of 11 unanswerable
+  questions were refused (`npm run eval:heldout`, [result](./backend/eval/results/heldout-qa.json)).
 - **Small, single-author dataset.** 71 questions, written by the developer, with evidence spans chosen
   from the documents. The CIs are wide (e.g. refusal accuracy rests on 13 questions), and the
   questions may lean towards the vocabulary of the source text, which favours lexical retrieval.
