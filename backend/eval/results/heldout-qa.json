@@ -1,0 +1,632 @@
+{
+  "dataset": "heldout-qa.json: written by an AI model, committed before the first run",
+  "retrieval": "bm25 (app default), top 5",
+  "llm": "extractive (no LLM)",
+  "ci": "95% Clopper-Pearson",
+  "indexes": {
+    "heldout-only": {
+      "chunks": 86,
+      "evidenceInNoChunk": [],
+      "hit_at_1": {
+        "k": 20,
+        "n": 31,
+        "rate": 0.6452,
+        "ci95": [
+          0.4537,
+          0.8077
+        ]
+      },
+      "hit_at_3": {
+        "k": 26,
+        "n": 31,
+        "rate": 0.8387,
+        "ci95": [
+          0.6627,
+          0.9455
+        ]
+      },
+      "hit_at_5": {
+        "k": 27,
+        "n": 31,
+        "rate": 0.871,
+        "ci95": [
+          0.7017,
+          0.9637
+        ]
+      },
+      "answer_accuracy": {
+        "k": 6,
+        "n": 31,
+        "rate": 0.1935,
+        "ci95": [
+          0.0745,
+          0.3747
+        ]
+      },
+      "refusal_accuracy": {
+        "k": 9,
+        "n": 11,
+        "rate": 0.8182,
+        "ci95": [
+          0.4822,
+          0.9772
+        ]
+      },
+      "overall_accuracy": {
+        "k": 15,
+        "n": 42,
+        "rate": 0.3571,
+        "ci95": [
+          0.2155,
+          0.5197
+        ]
+      },
+      "perQuestion": [
+        {
+          "id": "ho-ftc-01",
+          "rank": 1,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-ftc-02",
+          "rank": 1,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-ftc-03",
+          "rank": 4,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-ftc-04",
+          "rank": 3,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-ftc-05",
+          "rank": 3,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-ftc-06",
+          "rank": 1,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-ftc-07",
+          "rank": null,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-ftc-08",
+          "rank": 3,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-faa-01",
+          "rank": null,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-faa-02",
+          "rank": 1,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-faa-03",
+          "rank": 1,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-faa-04",
+          "rank": 1,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-faa-05",
+          "rank": 3,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-faa-06",
+          "rank": null,
+          "refused": false,
+          "correct": false
+        },
+        {
+          "id": "ho-faa-07",
+          "rank": 1,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-faa-08",
+          "rank": null,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-faa-09",
+          "rank": 1,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-fda-01",
+          "rank": 1,
+          "refused": false,
+          "correct": false
+        },
+        {
+          "id": "ho-fda-02",
+          "rank": 2,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-fda-03",
+          "rank": 1,
+          "refused": false,
+          "correct": true
+        },
+        {
+          "id": "ho-fda-04",
+          "rank": 1,
+          "refused": false,
+          "correct": true
+        },
+        {
+          "id": "ho-fda-05",
+          "rank": 1,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-fda-06",
+          "rank": 1,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-fda-07",
+          "rank": 1,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-ai-01",
+          "rank": 1,
+          "refused": false,
+          "correct": true
+        },
+        {
+          "id": "ho-ai-02",
+          "rank": 1,
+          "refused": false,
+          "correct": true
+        },
+        {
+          "id": "ho-ai-03",
+          "rank": 1,
+          "refused": false,
+          "correct": true
+        },
+        {
+          "id": "ho-ai-04",
+          "rank": 3,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-ai-05",
+          "rank": 1,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-ai-06",
+          "rank": 1,
+          "refused": false,
+          "correct": true
+        },
+        {
+          "id": "ho-ai-07",
+          "rank": 1,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-u01",
+          "rank": null,
+          "refused": true,
+          "correct": true
+        },
+        {
+          "id": "ho-u02",
+          "rank": null,
+          "refused": true,
+          "correct": true
+        },
+        {
+          "id": "ho-u03",
+          "rank": null,
+          "refused": false,
+          "correct": false
+        },
+        {
+          "id": "ho-u04",
+          "rank": null,
+          "refused": false,
+          "correct": false
+        },
+        {
+          "id": "ho-u05",
+          "rank": null,
+          "refused": true,
+          "correct": true
+        },
+        {
+          "id": "ho-u06",
+          "rank": null,
+          "refused": true,
+          "correct": true
+        },
+        {
+          "id": "ho-u07",
+          "rank": null,
+          "refused": true,
+          "correct": true
+        },
+        {
+          "id": "ho-u08",
+          "rank": null,
+          "refused": true,
+          "correct": true
+        },
+        {
+          "id": "ho-u09",
+          "rank": null,
+          "refused": true,
+          "correct": true
+        },
+        {
+          "id": "ho-u10",
+          "rank": null,
+          "refused": true,
+          "correct": true
+        },
+        {
+          "id": "ho-u11",
+          "rank": null,
+          "refused": true,
+          "correct": true
+        }
+      ]
+    },
+    "all-9": {
+      "chunks": 165,
+      "evidenceInNoChunk": [],
+      "hit_at_1": {
+        "k": 19,
+        "n": 31,
+        "rate": 0.6129,
+        "ci95": [
+          0.4219,
+          0.7815
+        ]
+      },
+      "hit_at_3": {
+        "k": 25,
+        "n": 31,
+        "rate": 0.8065,
+        "ci95": [
+          0.6253,
+          0.9255
+        ]
+      },
+      "hit_at_5": {
+        "k": 26,
+        "n": 31,
+        "rate": 0.8387,
+        "ci95": [
+          0.6627,
+          0.9455
+        ]
+      },
+      "answer_accuracy": {
+        "k": 7,
+        "n": 31,
+        "rate": 0.2258,
+        "ci95": [
+          0.0959,
+          0.411
+        ]
+      },
+      "refusal_accuracy": {
+        "k": 9,
+        "n": 11,
+        "rate": 0.8182,
+        "ci95": [
+          0.4822,
+          0.9772
+        ]
+      },
+      "overall_accuracy": {
+        "k": 16,
+        "n": 42,
+        "rate": 0.381,
+        "ci95": [
+          0.2357,
+          0.5436
+        ]
+      },
+      "perQuestion": [
+        {
+          "id": "ho-ftc-01",
+          "rank": 1,
+          "refused": false,
+          "correct": true
+        },
+        {
+          "id": "ho-ftc-02",
+          "rank": 5,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-ftc-03",
+          "rank": 3,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-ftc-04",
+          "rank": 3,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-ftc-05",
+          "rank": null,
+          "refused": false,
+          "correct": false
+        },
+        {
+          "id": "ho-ftc-06",
+          "rank": 1,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-ftc-07",
+          "rank": null,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-ftc-08",
+          "rank": 3,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-faa-01",
+          "rank": null,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-faa-02",
+          "rank": 1,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-faa-03",
+          "rank": 1,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-faa-04",
+          "rank": 1,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-faa-05",
+          "rank": 3,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-faa-06",
+          "rank": null,
+          "refused": false,
+          "correct": false
+        },
+        {
+          "id": "ho-faa-07",
+          "rank": 1,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-faa-08",
+          "rank": null,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-faa-09",
+          "rank": 1,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-fda-01",
+          "rank": 1,
+          "refused": false,
+          "correct": false
+        },
+        {
+          "id": "ho-fda-02",
+          "rank": 2,
+          "refused": false,
+          "correct": false
+        },
+        {
+          "id": "ho-fda-03",
+          "rank": 1,
+          "refused": false,
+          "correct": true
+        },
+        {
+          "id": "ho-fda-04",
+          "rank": 1,
+          "refused": false,
+          "correct": true
+        },
+        {
+          "id": "ho-fda-05",
+          "rank": 1,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-fda-06",
+          "rank": 1,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-fda-07",
+          "rank": 1,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-ai-01",
+          "rank": 1,
+          "refused": false,
+          "correct": true
+        },
+        {
+          "id": "ho-ai-02",
+          "rank": 1,
+          "refused": false,
+          "correct": true
+        },
+        {
+          "id": "ho-ai-03",
+          "rank": 1,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-ai-04",
+          "rank": 3,
+          "refused": false,
+          "correct": false
+        },
+        {
+          "id": "ho-ai-05",
+          "rank": 1,
+          "refused": false,
+          "correct": true
+        },
+        {
+          "id": "ho-ai-06",
+          "rank": 1,
+          "refused": false,
+          "correct": true
+        },
+        {
+          "id": "ho-ai-07",
+          "rank": 1,
+          "refused": true,
+          "correct": false
+        },
+        {
+          "id": "ho-u01",
+          "rank": null,
+          "refused": true,
+          "correct": true
+        },
+        {
+          "id": "ho-u02",
+          "rank": null,
+          "refused": true,
+          "correct": true
+        },
+        {
+          "id": "ho-u03",
+          "rank": null,
+          "refused": false,
+          "correct": false
+        },
+        {
+          "id": "ho-u04",
+          "rank": null,
+          "refused": false,
+          "correct": false
+        },
+        {
+          "id": "ho-u05",
+          "rank": null,
+          "refused": true,
+          "correct": true
+        },
+        {
+          "id": "ho-u06",
+          "rank": null,
+          "refused": true,
+          "correct": true
+        },
+        {
+          "id": "ho-u07",
+          "rank": null,
+          "refused": true,
+          "correct": true
+        },
+        {
+          "id": "ho-u08",
+          "rank": null,
+          "refused": true,
+          "correct": true
+        },
+        {
+          "id": "ho-u09",
+          "rank": null,
+          "refused": true,
+          "correct": true
+        },
+        {
+          "id": "ho-u10",
+          "rank": null,
+          "refused": true,
+          "correct": true
+        },
+        {
+          "id": "ho-u11",
+          "rank": null,
+          "refused": true,
+          "correct": true
+        }
+      ]
+    }
+  }
+}
