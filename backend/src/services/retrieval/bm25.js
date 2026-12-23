@@ -83,10 +83,14 @@ export class BM25Index {
     return scores;
   }
 
-  /** Upper bound of a document's score for this query; dividing by it puts scores on a 0-1 scale. */
+  /**
+   * Upper bound of a document's score for this query; dividing by it puts scores on a 0-1 scale.
+   * Words found in no document are left out: with few documents they would outweigh every matched
+   * word, and a small workspace would refuse good matches. The coverage gate judges missing words.
+   */
   maxScore(query) {
     let s = 0;
-    for (const t of new Set(bm25Tokenize(query))) s += this.idf(t) * (this.k1 + 1);
+    for (const t of new Set(bm25Tokenize(query))) if (this.postings.has(t)) s += this.idf(t) * (this.k1 + 1);
     return s;
   }
 

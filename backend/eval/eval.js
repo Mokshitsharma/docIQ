@@ -315,7 +315,7 @@ export async function runEval({
       confidenceThreshold: {
         value: THRESHOLD,
         appliedTo: ['bm25', 'vector', 'hybrid', 'hybrid-rrf'],
-        note: 'app scores in [0,1]: bm25 = share of the maximum possible BM25 score, vector/hybrid from (cos+1)/2, hybrid-rrf = rank only (never below the threshold in practice)',
+        note: 'app scores in [0,1]: bm25 = share of the maximum possible BM25 score over the question words the corpus contains, vector/hybrid from (cos+1)/2, hybrid-rrf = rank only (never below the threshold in practice)',
       },
       hybrid: { overFetch: `${HYBRID_OVERFETCH}x topK`, weights: HYBRID_WEIGHTS, keyword: 'BM25-lite over the over-fetched candidates' },
       rrf: { k: RRF_K },

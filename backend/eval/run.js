@@ -4,7 +4,7 @@
  *   node eval/run.js [--embedders local,minilm] [--name eval] [--no-readme]
  *
  * Datasets
- *   test       eval/datasets/public-docs-qa.json   hand-written, 71 q  (REPORTED)
+ *   test       eval/datasets/public-docs-qa.json   hand-written, 71 q  (REPORTED; compared across retrieval modes, so a development set)
  *   syn-test   eval/datasets/synthetic-test.json   SYNTHETIC, answerable only (REPORTED separately)
  *   dev        eval/datasets/dev-qa.json + synthetic-dev.json  (power analysis inputs only; never reported as results)
  *
@@ -188,6 +188,8 @@ async function main() {
   const pairs = [
     ['hybrid:local', 'vector:local'],
     ['hybrid:local', 'bm25'],
+    ['bm25', 'vector:local'],
+    ['hybrid-rrf:local', 'bm25'],
     ['hybrid-rrf:local', 'vector:local'],
     ['hybrid:minilm', 'vector:minilm'],
     ['hybrid:minilm', 'bm25'],
@@ -315,8 +317,8 @@ function renderReport({ manifest, metrics, taxonomyOut, comparisons, power, gate
   const L = [];
   L.push(`# docIQ eval report — ${manifest.run_id}`, '');
   L.push(`git ${manifest.git_sha?.slice(0, 7)}${manifest.git_dirty ? ' (dirty)' : ''} · ${manifest.language} · llm=${manifest.llm} · seed ${manifest.seed} · \`${manifest.command}\``, '');
-  L.push('Values in %, 95% bootstrap CI (10,000 resamples). Answer metrics include the app refusal gates (confidence 0.15, query coverage 0.30). Only test splits are reported; dev splits feed the power analysis.', '');
-  for (const [split, title] of [['test', 'Hand-written test split (71 q: 58 answerable, 13 unanswerable)'], ['syn-test', 'SYNTHETIC test split (template-generated, answerable only)']]) {
+  L.push('Values in %, 95% bootstrap CI (10,000 resamples). Answer metrics include the app refusal gates (confidence 0.15, query coverage 0.30). The `test` split has been used to compare retrieval modes, so read it as a development set, not as proof on unseen questions.', '');
+  for (const [split, title] of [['test', 'Hand-written questions, used as a development set (71 q: 58 answerable, 13 unanswerable)'], ['syn-test', 'SYNTHETIC test split (template-generated, answerable only)']]) {
     const cols = HEADLINE.filter(([k]) => metrics[`${split}/${runNames[0]}/${k}`]);
     L.push(`## ${title}`, '', `| Run | ${cols.map((c) => c[1]).join(' | ')} | p50 ms | p95 ms |`, `|---|${cols.map(() => '---').join('|')}|---|---|`);
     for (const r of runNames) {
