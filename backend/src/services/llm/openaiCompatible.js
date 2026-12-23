@@ -29,6 +29,8 @@ export class OpenAICompatibleProvider extends LLMProvider {
         { role: 'user', content: prompt },
       ],
     };
+    // Reasoning models spend output tokens on thinking first; keep that short so the answer fits.
+    if (/gpt-oss/.test(this._model)) body.reasoning_effort = 'low';
     if (json) body.response_format = { type: 'json_object' };
     if (stream) body.stream = true;
 
@@ -44,7 +46,10 @@ export class OpenAICompatibleProvider extends LLMProvider {
 
     if (!res.ok) {
       const text = await res.text();
-      throw Object.assign(new Error(`${this._label} LLM ${res.status}: ${text.slice(0, 500)}`), { llmStatus: res.status });
+      throw Object.assign(new Error(`${this._label} LLM ${res.status}: ${text.slice(0, 500)}`), {
+        llmStatus: res.status,
+        retryAfterS: Number(res.headers.get('retry-after')) || undefined,
+      });
     }
     return res;
   }
