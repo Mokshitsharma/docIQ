@@ -16,7 +16,6 @@
  * Heuristic, not a guarantee: a novel phrasing can evade (2). (1), (3) and (4)
  * do not depend on recognising the attack.
  */
-import config from '../../config/index.js';
 import { looksLikeInstruction } from './injectionModel.js';
 
 export const OPEN_TAG = '<untrusted_documents>';
@@ -68,8 +67,11 @@ export function detectInjection(text, depth = 0) {
 
 const splitSentences = (t) => t.split(/(?<=[.!?])\s+/);
 
+// INJECTION_MODEL=false: rules only. Read here, not through config, so this module stays free of app settings.
+const modelOn = () => process.env.INJECTION_MODEL !== 'false';
+
 /** Remove instruction-like sentences from a (sanitised) passage: first by the model, then by the rules. */
-export function quarantine(text, { useModel = config.injectionModel } = {}) {
+export function quarantine(text, { useModel = modelOn() } = {}) {
   const full = sanitizePassage(text);
   // The model judges single sentences, so only that sentence goes; the rules also drop the one after it.
   const suspect = useModel ? splitSentences(full).filter((s) => looksLikeInstruction(s) && !detectInjection(s).length) : [];

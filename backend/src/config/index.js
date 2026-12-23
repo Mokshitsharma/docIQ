@@ -49,8 +49,6 @@ export const config = {
     signedUrlTtlSec: num(process.env.SIGNED_URL_TTL_SEC, 300),
   },
 
-  // Small classifier next to the prompt-injection rules; false = rules only.
-  injectionModel: process.env.INJECTION_MODEL !== 'false',
   // Optional: mask emails, phone numbers, SSNs and card numbers in stored query logs and app logs.
   redactPII: bool(process.env.REDACT_PII, false),
 
