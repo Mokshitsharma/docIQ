@@ -1,0 +1,58 @@
+[
+  {
+    "id": "ftc-safeguards",
+    "title": "FTC Standards for Safeguarding Customer Information — 16 CFR Part 314",
+    "kind": "policy",
+    "publisher": "eCFR (16 CFR Part 314)",
+    "url": "https://www.ecfr.gov/api/renderer/v1/content/enhanced/current/title-16?part=314",
+    "format": "html",
+    "file": "ftc-safeguards.txt",
+    "license": "Public domain in the United States: work of the U.S. Government (17 U.S.C. § 105).",
+    "retrieved": "2026-12-23",
+    "sha256Source": "5a109156e7e382dd36865bcda2d77d82aaca056cb41259abfe019e35d9872ba1",
+    "sha256Text": "fde092aee73fc152c5d799ace4dc67f84dfddcdbf1ab7f0ac974db16d974a280",
+    "words": 5382
+  },
+  {
+    "id": "faa-small-drones",
+    "title": "Small Unmanned Aircraft Systems — 14 CFR Part 107",
+    "kind": "policy",
+    "publisher": "eCFR (14 CFR Part 107)",
+    "url": "https://www.ecfr.gov/api/renderer/v1/content/enhanced/current/title-14?part=107",
+    "format": "html",
+    "file": "faa-small-drones.txt",
+    "license": "Public domain in the United States: work of the U.S. Government (17 U.S.C. § 105).",
+    "retrieved": "2026-12-23",
+    "sha256Source": "5b6618c698d466aef1e68ca49eb1d2af20c96a37ec9ad3798da22371f87015fc",
+    "sha256Text": "a65c637f9831a11991fdf302f94d76f07106d2ed889696ad16b5cf5b36f78bcc",
+    "words": 9293
+  },
+  {
+    "id": "fda-electronic-records",
+    "title": "Electronic Records; Electronic Signatures — 21 CFR Part 11",
+    "kind": "policy",
+    "publisher": "eCFR (21 CFR Part 11)",
+    "url": "https://www.ecfr.gov/api/renderer/v1/content/enhanced/current/title-21?part=11",
+    "format": "html",
+    "file": "fda-electronic-records.txt",
+    "license": "Public domain in the United States: work of the U.S. Government (17 U.S.C. § 105).",
+    "retrieved": "2026-12-23",
+    "sha256Source": "7486650346fce9b32702c2c7cd23a825192b91d87e5a636b0881f5f6bc30c34a",
+    "sha256Text": "908d52df401d8b519a4b5b8e1ad5b9ec7af96f50b2f07cd28320a1f26f6b5ea5",
+    "words": 2567
+  },
+  {
+    "id": "nist-ai-rmf",
+    "title": "Artificial Intelligence Risk Management Framework (AI RMF 1.0) — NIST AI 100-1",
+    "kind": "report",
+    "publisher": "National Institute of Standards and Technology",
+    "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf",
+    "format": "pdf",
+    "file": "nist-ai-rmf.txt",
+    "license": "Public domain in the United States: work of the U.S. Government (17 U.S.C. § 105).",
+    "retrieved": "2026-12-23",
+    "sha256Source": "7576edb531d9848825814ee88e28b1795d3a84b435b4b797d3670eafdc4a89f1",
+    "sha256Text": "33c5f9767820f57b3ca2c57286799212a6408b08f06a24fb64f8b64fce4b5345",
+    "words": 15341
+  }
+]

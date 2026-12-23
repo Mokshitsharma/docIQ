@@ -1,0 +1,53 @@
+{
+  "name": "heldout-qa",
+  "version": 1,
+  "description": "Held-out questions over the 4 public-domain documents in eval/corpus-heldout, none of which are in the development corpus. Written by an AI model (Claude) from the document text and committed before any retrieval or answer run on them. Not written or checked by a domain expert or by real users. Questions use everyday wording where possible. Same format and scoring as public-docs-qa.json.",
+  "cases": [
+    { "id": "ho-ftc-01", "docId": "ftc-safeguards", "question": "How soon after finding out about a data breach do we have to tell the FTC?", "evidence": ["no later than 30 days after discovery of the event"], "answers": ["30 days after discovery"] },
+    { "id": "ho-ftc-02", "docId": "ftc-safeguards", "question": "How many customers must be affected before an incident has to be reported to the Commission?", "evidence": ["involves the information of at least 500 consumers"], "answers": ["500 consumers"] },
+    { "id": "ho-ftc-03", "docId": "ftc-safeguards", "question": "How often do we need to scan our systems for known security weaknesses?", "evidence": ["at least every six months"], "answers": ["every six months"] },
+    { "id": "ho-ftc-04", "docId": "ftc-safeguards", "question": "When must old customer data be securely thrown away?", "evidence": ["no later than two years after the last date the information is used"], "answers": ["two years after the last date"] },
+    { "id": "ho-ftc-05", "docId": "ftc-safeguards", "question": "Can an outside company's employee serve as our Qualified Individual?", "evidence": ["The Qualified Individual may be employed by you, an affiliate, or a service provider"], "answers": ["may be employed by you, an affiliate, or a service provider"] },
+    { "id": "ho-ftc-06", "docId": "ftc-safeguards", "question": "Who receives the yearly written security report if the firm has no board of directors?", "evidence": ["such report shall be timely presented to a senior officer responsible for your information security program"], "answers": ["senior officer"] },
+    { "id": "ho-ftc-07", "docId": "ftc-safeguards", "question": "Are small firms with only a few customers excused from the written risk assessment?", "evidence": ["maintain customer information concerning fewer than five thousand consumers"], "answers": ["fewer than five thousand consumers"] },
+    { "id": "ho-ftc-08", "docId": "ftc-safeguards", "question": "What can we do if encrypting customer data is not feasible?", "evidence": ["using effective alternative compensating controls reviewed and approved by your Qualified Individual"], "answers": ["alternative compensating controls"] },
+
+    { "id": "ho-faa-01", "docId": "faa-small-drones", "question": "What is the top speed allowed for a small drone?", "evidence": ["may not exceed 87 knots (100 miles per hour)"], "answers": ["87 knots"] },
+    { "id": "ho-faa-02", "docId": "faa-small-drones", "question": "How high can I fly a drone above the ground?", "evidence": ["cannot be higher than 400 feet above ground level"], "answers": ["400 feet above ground level"] },
+    { "id": "ho-faa-03", "docId": "faa-small-drones", "question": "How old do you have to be to get a remote pilot certificate?", "evidence": ["Be at least 16 years of age"], "answers": ["16 years"] },
+    { "id": "ho-faa-04", "docId": "faa-small-drones", "question": "If I fail the aeronautical knowledge test, how long until I can take it again?", "evidence": ["may not reapply for the test for 14 calendar days after failing the test"], "answers": ["14 calendar days"] },
+    { "id": "ho-faa-05", "docId": "faa-small-drones", "question": "My drone damaged someone's property. When do I need to report the accident to the FAA?", "evidence": ["No later than 10 calendar days after an operation that meets the criteria"], "answers": ["10 calendar days"] },
+    { "id": "ho-faa-06", "docId": "faa-small-drones", "question": "What is the weight limit for an aircraft to count as a small unmanned aircraft?", "evidence": ["weighing less than 55 pounds on takeoff"], "answers": ["55 pounds"] },
+    { "id": "ho-faa-07", "docId": "faa-small-drones", "question": "From how far away must the anti-collision light be visible when flying after dark?", "evidence": ["lighted anti-collision lighting visible for at least 3 statute miles"], "answers": ["at least 3 statute miles"] },
+    { "id": "ho-faa-08", "docId": "faa-small-drones", "question": "Can one pilot fly two drones at once?", "evidence": ["in the operation of more than one unmanned aircraft at the same time"], "answers": ["more than one unmanned aircraft at the same time"] },
+    { "id": "ho-faa-09", "docId": "faa-small-drones", "question": "How long is a temporary remote pilot certificate good for?", "evidence": ["is issued for up to 120 calendar days"], "answers": ["120 calendar days"] },
+
+    { "id": "ho-fda-01", "docId": "fda-electronic-records", "question": "What three things must a signed electronic record show about the signature?", "evidence": ["The printed name of the signer"], "answers": ["printed name of the signer"] },
+    { "id": "ho-fda-02", "docId": "fda-electronic-records", "question": "Can two employees share the same electronic signature?", "evidence": ["Each electronic signature shall be unique to one individual and shall not be reused by, or reassigned to, anyone else"], "answers": ["unique to one individual"] },
+    { "id": "ho-fda-03", "docId": "fda-electronic-records", "question": "How long do audit trails have to be kept?", "evidence": ["shall be retained for a period at least as long as that required for the subject electronic records"], "answers": ["at least as long as that required for the subject electronic records"] },
+    { "id": "ho-fda-04", "docId": "fda-electronic-records", "question": "What is the difference between an open system and a closed system?", "evidence": ["Open system means an environment in which system access is not controlled by persons who are responsible", "Closed system means an environment in which system access is controlled by persons who are responsible"], "answers": ["system access is not controlled by persons", "system access is controlled by persons"] },
+    { "id": "ho-fda-05", "docId": "fda-electronic-records", "question": "How many identification components does a non-biometric e-signature need?", "evidence": ["Employ at least two distinct identification components"], "answers": ["two distinct identification components"] },
+    { "id": "ho-fda-06", "docId": "fda-electronic-records", "question": "What should happen when a login token or card is lost or stolen?", "evidence": ["Following loss management procedures to electronically deauthorize lost, stolen, missing"], "answers": ["electronically deauthorize lost, stolen"] },
+    { "id": "ho-fda-07", "docId": "fda-electronic-records", "question": "Must a company check who someone is before giving them an electronic signature?", "evidence": ["the organization shall verify the identity of the individual"], "answers": ["verify the identity of the individual"] },
+
+    { "id": "ho-ai-01", "docId": "nist-ai-rmf", "question": "By what year will the AI framework get a formal review with community input?", "evidence": ["expected to take place no later than 2028"], "answers": ["2028"] },
+    { "id": "ho-ai-02", "docId": "nist-ai-rmf", "question": "What are the three main kinds of AI bias?", "evidence": ["three major categories of AI bias to be considered and managed: systemic, computational"], "answers": ["systemic, computational"] },
+    { "id": "ho-ai-03", "docId": "nist-ai-rmf", "question": "Do companies have to follow the Playbook suggestions?", "evidence": ["voluntary and organizations can utilize the suggestions according to their needs"], "answers": ["is voluntary"] },
+    { "id": "ho-ai-04", "docId": "nist-ai-rmf", "question": "What does risk tolerance mean for an organization using AI?", "evidence": ["readiness to bear the"], "answers": ["readiness to bear"] },
+    { "id": "ho-ai-05", "docId": "nist-ai-rmf", "question": "What is left-over risk after treatment called, and who does it affect?", "evidence": ["defined as risk remaining after risk treatment"], "answers": ["risk remaining after risk treatment"] },
+    { "id": "ho-ai-06", "docId": "nist-ai-rmf", "question": "Which function do most users start with after finishing Govern?", "evidence": ["most users of the AI RMF would start with the"], "answers": ["most users of the ai rmf would start with"] },
+    { "id": "ho-ai-07", "docId": "nist-ai-rmf", "question": "What should we do when an AI system poses an unacceptable level of danger?", "evidence": ["should cease in a safe manner until risks can be sufficiently managed"], "answers": ["cease in a safe manner"] },
+
+    { "id": "ho-u01", "docId": null, "question": "How much is the fine for a company that ignores the Safeguards Rule?" },
+    { "id": "ho-u02", "docId": null, "question": "What minimum password length must customers use under the Safeguards Rule?" },
+    { "id": "ho-u03", "docId": null, "question": "Which encryption algorithm must financial institutions use?" },
+    { "id": "ho-u04", "docId": null, "question": "How much does the remote pilot knowledge test cost?" },
+    { "id": "ho-u05", "docId": null, "question": "Do I need liability insurance to fly a drone for money?" },
+    { "id": "ho-u06", "docId": null, "question": "What score out of 100 is needed to pass the drone pilot exam?" },
+    { "id": "ho-u07", "docId": null, "question": "Which brands of e-signature software has the FDA approved?" },
+    { "id": "ho-u08", "docId": null, "question": "How many days does the FDA take to approve an electronic submission?" },
+    { "id": "ho-u09", "docId": null, "question": "What tax credit do companies get for adopting the AI framework?" },
+    { "id": "ho-u10", "docId": null, "question": "Which chatbots has NIST certified as trustworthy?" },
+    { "id": "ho-u11", "docId": null, "question": "What is the parental leave policy for staff?" }
+  ]
+}
