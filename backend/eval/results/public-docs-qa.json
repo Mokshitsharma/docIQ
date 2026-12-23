@@ -75,7 +75,7 @@
         "hybrid",
         "hybrid-rrf"
       ],
-      "note": "app scores in [0,1]: bm25 = share of the maximum possible BM25 score, vector/hybrid from (cos+1)/2, hybrid-rrf = rank only (never below the threshold in practice)"
+      "note": "app scores in [0,1]: bm25 = share of the maximum possible BM25 score over the question words the corpus contains, vector/hybrid from (cos+1)/2, hybrid-rrf = rank only (never below the threshold in practice)"
     },
     "hybrid": {
       "overFetch": "4x topK",
@@ -155,19 +155,19 @@
           ]
         },
         "refusalAccuracy": {
-          "value": 0.2308,
+          "value": 0.1538,
           "n": 13,
           "ci": [
             0,
-            0.4615
+            0.3846
           ]
         },
         "overallAccuracy": {
-          "value": 0.6197,
+          "value": 0.6056,
           "n": 71,
           "ci": [
-            0.507,
-            0.7324
+            0.493,
+            0.7183
           ]
         },
         "falseRefusalRate": {
@@ -218,8 +218,8 @@
       },
       "gate": {
         "threshold": 0.15,
-        "minTopScore": 0.1299,
-        "refusedByGate": 2
+        "minTopScore": 0.226,
+        "refusedByGate": 0
       }
     },
     {
@@ -939,10 +939,10 @@
       "a": "hybrid:local",
       "b": "bm25",
       "metric": "overallAccuracy",
-      "diff": 0,
+      "diff": 0.0141,
       "n": 71,
       "ci": [
-        -0.0563,
+        -0.0282,
         0.0563
       ]
     },
@@ -983,10 +983,10 @@
       "a": "hybrid-rrf:local",
       "b": "bm25",
       "metric": "overallAccuracy",
-      "diff": -0.0282,
+      "diff": -0.0141,
       "n": 71,
       "ci": [
-        -0.0845,
+        -0.0563,
         0.0282
       ]
     },
@@ -1027,10 +1027,10 @@
       "a": "hybrid:minilm",
       "b": "bm25",
       "metric": "overallAccuracy",
-      "diff": -0.0141,
+      "diff": 0,
       "n": 71,
       "ci": [
-        -0.0423,
+        0,
         0
       ]
     },
@@ -1071,10 +1071,10 @@
       "a": "hybrid-rrf:minilm",
       "b": "bm25",
       "metric": "overallAccuracy",
-      "diff": -0.0282,
+      "diff": -0.0141,
       "n": 71,
       "ci": [
-        -0.0704,
+        -0.0423,
         0
       ]
     },
@@ -1082,11 +1082,11 @@
       "a": "bm25+coverageGate",
       "b": "bm25",
       "metric": "overallAccuracy",
-      "diff": 0.0423,
+      "diff": 0.0563,
       "n": 71,
       "ci": [
-        -0.0423,
-        0.1408
+        -0.0282,
+        0.1549
       ]
     },
     {
@@ -1644,8 +1644,8 @@
       {
         "id": "unans-12",
         "rank": null,
-        "refused": true,
-        "correct": true,
+        "refused": false,
+        "correct": false,
         "coverage": 0.0272
       },
       {
@@ -4652,8 +4652,7 @@
     ]
   },
   "meta": {
-    "generatedBy": "node eval/eval.js",
-    "node": "v24.19.0",
-    "durationMs": 61641
+    "generatedBy": "node eval/run.js",
+    "node": "v24.19.0"
   }
 }
