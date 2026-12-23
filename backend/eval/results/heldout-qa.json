@@ -1,5 +1,4 @@
 {
-  "look": "first and only held-out run",
   "dataset": "heldout-qa.json: written by an AI model, committed before the first run",
   "retrieval": "bm25 (app default), top 5",
   "llm": "extractive (no LLM)",
