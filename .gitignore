@@ -36,3 +36,6 @@ build/
 
 # Downloaded training data of the injection model (eval/injection/fetch.js)
 backend/eval/injection/data/
+
+# Downloaded CUAD contracts (backend/eval/cuad/download.js)
+backend/eval/cuad/data/

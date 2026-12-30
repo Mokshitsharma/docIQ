@@ -1,0 +1,247 @@
+/**
+ * docIQ on real contracts: CUAD v1, questions and truth from the lawyers' labels.
+ *
+ *   node eval/cuad/run.js dev                  # compare BM25, vector and hybrid; writes results/cuad-dev.json
+ *   node eval/cuad/run.js final                # the retriever chosen on dev, scored once → results/cuad-final.json
+ *   node eval/cuad/run.js <dev|final> --check  # re-run and fail if the result differs from the committed file
+ *   --embedders local,minilm                   # dev only; minilm downloads a model from huggingface.co
+ *
+ * Fixed before the first run:
+ * - Settings. per-contract (primary): one index per contract, because the labels say what one contract
+ *   contains. shared (harder): all 20 contracts of the split in one index, and the question names the
+ *   contract by its labelled document name and parties.
+ * - Right passage: a retrieved chunk that contains one complete labelled span at its labelled position.
+ *   A label cut by a chunk border counts as a miss.
+ * - Refusal: the app's own (confidence gate, coverage gate, no-LLM answer provider), app defaults.
+ * - Choice: highest hit@5 per contract on dev; ties: more absent questions refused, then the order below.
+ * - Targets: hit@5 >= 85%, absent-clause questions refused >= 75%.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { makeRetrievers, MIN_COVERAGE } from '../eval.js';
+import { clopperPearson, mcnemarExact, quantile } from '../lib/stats.js';
+import { firstRelevantRank, mulberry32 } from '../lib/metrics.js';
+import { LocalEmbeddingProvider } from '../../src/services/embedding/local.js';
+import { MiniLMEmbeddingProvider } from '../../src/services/embedding/minilm.js';
+import { getLLMProvider } from '../../src/services/llm/index.js';
+import { MemoryVectorStore } from '../../src/services/retrieval/vectorStore.js';
+import { BM25Index } from '../../src/services/retrieval/bm25.js';
+import { rankBm25, rankRrf } from '../../src/services/retrieval/retriever.js';
+import { generateGroundedAnswer } from '../../src/services/query/answerer.js';
+import { loadCuad, chunkContract, labelPosition, labelShare, squash, SPLIT_PATH } from './cuad.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+export const resultPath = (split) => path.join(__dirname, '..', 'results', `cuad-${split}.json`);
+export const TARGETS = { hit_at_5: 0.85, absent_refused: 0.75 };
+const THRESHOLD = 0.15; // app default, as in eval.js
+const SETTINGS = ['per-contract', 'shared'];
+
+export const rate = (xs) => {
+  const k = xs.filter(Boolean).length;
+  return { k, n: xs.length, rate: xs.length ? Number((k / xs.length).toFixed(4)) : null, ci95: clopperPearson(k, xs.length) };
+};
+
+/** 95% interval that resamples whole contracts: questions on one contract are not independent. */
+function contractBootstrap(rows, ok) {
+  const groups = [...Map.groupBy(rows, (r) => r.contract).values()].map((g) => [g.filter(ok).length, g.length]);
+  const rng = mulberry32(1234);
+  const stats = Array.from({ length: 10000 }, () => {
+    let k = 0;
+    let n = 0;
+    for (let i = 0; i < groups.length; i++) {
+      const g = groups[Math.floor(rng() * groups.length)];
+      k += g[0];
+      n += g[1];
+    }
+    return k / n;
+  }).sort((a, b) => a - b);
+  return [0.025, 0.975].map((q) => Number(quantile(stats, q).toFixed(4)));
+}
+
+/** "In the <document name> between <A> and <B>: <question>", all from the lawyers' labels. */
+export function sharedQuestion(contract, question) {
+  const spans = (clause) => contract.labels.get(clause).spans.map((s) => squash(s.text));
+  const parties = [...new Set(spans('Parties'))].filter((p) => !/\bpart(y|ies)\b/i.test(p)).sort((a, b) => b.length - a.length || (a < b ? -1 : 1));
+  const two = parties.filter((p, i) => !parties.slice(0, i).some((q) => q.toLowerCase().includes(p.toLowerCase()))).slice(0, 2);
+  return `In the ${spans('Document Name')[0]}${two.length ? ` between ${two.join(' and ')}` : ''}: ${question}`;
+}
+
+export function loadQuestions(cuad, split, setting) {
+  const s = JSON.parse(fs.readFileSync(SPLIT_PATH, 'utf8'))[split];
+  return [...s.answerable, ...s.absent].map((id) => {
+    const at = id.lastIndexOf('__');
+    const contract = cuad.get(id.slice(0, at));
+    const clause = id.slice(at + 2);
+    const { question, spans } = contract.labels.get(clause);
+    return {
+      id, clause, contract, spans,
+      answerable: spans.length > 0,
+      question: setting === 'shared' ? sharedQuestion(contract, question) : question,
+      positions: spans.map((sp) => labelPosition(contract, sp)),
+    };
+  });
+}
+
+/** One index with the app's retrievers. fullRanking: every chunk in order, to see how deep a miss lies. */
+async function buildIndex(chunks, embedders) {
+  const bm25 = new BM25Index(chunks.map((c) => c.text));
+  const all = chunks.length;
+  const { bm25: keyword } = makeRetrievers(chunks, bm25, null);
+  const runs = { bm25: { top5: (q) => keyword.run(q), fullRanking: (q) => rankBm25(q, bm25, all).map((r) => r.index) } };
+  for (const [name, embedder] of Object.entries(embedders)) {
+    const vectors = await embedder.embed(chunks.map((c) => c.text));
+    const store = new MemoryVectorStore();
+    await store.upsert(chunks.map((_, i) => ({ id: String(i), vector: vectors[i], metadata: {} })));
+    const rs = makeRetrievers(chunks, bm25, store);
+    const vec = async (q) => (await embedder.embed([q]))[0];
+    const byVector = async (q) => (await store.query(await vec(q), { topK: all })).map((h) => Number(h.id));
+    runs[`vector:${name}`] = { top5: async (q) => rs.vector.run(q, await vec(q)), fullRanking: byVector };
+    runs[`hybrid:${name}`] = { top5: async (q) => rs.hybrid.run(q, await vec(q)), fullRanking: null }; // ranks 20 candidates only
+    runs[`hybrid-rrf:${name}`] = {
+      top5: async (q) => rs['hybrid-rrf'].run(q, await vec(q)),
+      fullRanking: async (q) => rankRrf(q, bm25, await byVector(q), all).map((r) => r.index),
+    };
+  }
+  return { chunks, runs };
+}
+
+async function askOne(q, index, run, llm) {
+  const ranked = await index.runs[run].top5(q.question);
+  const share = (c) => labelShare(c, q.contract.title, q.positions);
+  const out = await generateGroundedAnswer({
+    question: q.question,
+    chunks: ranked.map((r) => ({ ...r.chunk, score: r.score })),
+    llm, threshold: THRESHOLD, minCoverage: MIN_COVERAGE, docNameOf: (c) => c.docId,
+  });
+  const row = { id: q.id, contract: q.contract.title, clause: q.clause, answerable: q.answerable, refused: out.refused, gated: out.gated, coverage: out.coverage, topScore: out.confidence };
+  if (!q.answerable) return row;
+  const full = index.runs[run].fullRanking;
+  const depth = full ? firstRelevantRank((await full(q.question)).map((i) => share(index.chunks[i]) === 1)) : null;
+  return {
+    ...row,
+    rank: firstRelevantRank(ranked.map((r) => share(r.chunk) === 1)),
+    halfLabelInTop5: ranked.some((r) => share(r.chunk) >= 0.5),
+    labelCut: !index.chunks.some((c) => share(c) === 1),
+    depth,
+    contractChunks: index.chunks.filter((c) => c.docId === q.contract.title).length,
+  };
+}
+
+export function summarize(rows) {
+  const ans = rows.filter((r) => r.answerable);
+  const absent = rows.filter((r) => !r.answerable);
+  const hit = (r) => r.rank !== null;
+  return {
+    hit_at_1: rate(ans.map((r) => r.rank === 1)),
+    hit_at_3: rate(ans.map((r) => hit(r) && r.rank <= 3)),
+    hit_at_5: { ...rate(ans.map(hit)), ci95ByContract: contractBootstrap(ans, hit) },
+    absent_refused: { ...rate(absent.map((r) => r.refused)), ci95ByContract: contractBootstrap(absent, (r) => r.refused) },
+    answerable_refused: rate(ans.map((r) => r.refused)),
+    hit_at_5_half_label: rate(ans.map((r) => r.halfLabelInTop5)),
+    hit_at_5_contracts_over_5_chunks: rate(ans.filter((r) => r.contractChunks > 5).map(hit)),
+    labels_cut_by_chunk_borders: ans.filter((r) => r.labelCut).length,
+  };
+}
+
+const byClause = (rows) =>
+  Object.fromEntries(
+    [...Map.groupBy(rows, (r) => r.clause)].sort(([a], [b]) => (a < b ? -1 : 1)).map(([clause, rs]) => {
+      const ans = rs.filter((r) => r.answerable);
+      const absent = rs.filter((r) => !r.answerable);
+      return [clause, { hit_at_5: rate(ans.map((r) => r.rank !== null)), absent_refused: rate(absent.map((r) => r.refused)) }];
+    })
+  );
+
+export async function runSplit(split, { embedders = {}, only = null } = {}) {
+  const cuad = loadCuad();
+  const { contracts } = JSON.parse(fs.readFileSync(SPLIT_PATH, 'utf8'))[split];
+  const llm = getLLMProvider('extractive');
+  const perContract = new Map();
+  for (const t of contracts) perContract.set(t, await chunkContract(cuad.get(t)));
+  const settings = {};
+  for (const setting of SETTINGS) {
+    const indexes = new Map();
+    if (setting === 'shared') {
+      const one = await buildIndex([...perContract.values()].flat(), embedders);
+      for (const t of contracts) indexes.set(t, one);
+    } else {
+      for (const [t, chunks] of perContract) indexes.set(t, await buildIndex(chunks, embedders));
+    }
+    const questions = loadQuestions(cuad, split, setting);
+    settings[setting] = {};
+    for (const run of only ? [only] : Object.keys(indexes.get(contracts[0]).runs)) {
+      const rows = [];
+      for (const q of questions) rows.push(await askOne(q, indexes.get(q.contract.title), run, llm));
+      settings[setting][run] = { metrics: summarize(rows), byClause: byClause(rows), rows: rows.map(({ contract: _c, clause: _k, ...r }) => r) };
+    }
+  }
+  return {
+    dataset: `CUAD v1, ${split}: ${contracts.length} contracts`,
+    chunks: [...perContract.values()].flat().length,
+    contractsWithAtMost5Chunks: [...perContract.values()].filter((c) => c.length <= 5).length,
+    config: { chunkSize: 800, chunkOverlap: 100, topK: 5, confidenceThreshold: THRESHOLD, minQueryCoverage: MIN_COVERAGE, answers: 'extractive (no LLM)' },
+    ci: 'ci95: Clopper-Pearson; ci95ByContract: bootstrap over contracts, 10,000 resamples, seed 1234',
+    targets: TARGETS,
+    settings,
+  };
+}
+
+/** The rule fixed before the first dev run. */
+export function choose(dev) {
+  const runs = Object.entries(dev.settings['per-contract']);
+  return runs.reduce((best, r) => {
+    const [a, b] = [r[1].metrics, best[1].metrics];
+    return a.hit_at_5.k > b.hit_at_5.k || (a.hit_at_5.k === b.hit_at_5.k && a.absent_refused.k > b.absent_refused.k) ? r : best;
+  })[0];
+}
+
+function print(result) {
+  const f = (m) => `${m.k}/${m.n} ${(m.rate * 100).toFixed(1)}% [${m.ci95.map((x) => (x * 100).toFixed(1)).join(', ')}]`;
+  for (const [setting, runs] of Object.entries(result.settings)) {
+    console.log(`\n${setting}`);
+    for (const [run, { metrics: m }] of Object.entries(runs)) {
+      console.log(`  ${run.padEnd(18)} hit@5 ${f(m.hit_at_5)}   absent refused ${f(m.absent_refused)}   answerable refused ${f(m.answerable_refused)}`);
+    }
+  }
+}
+
+async function main() {
+  const [split, ...args] = process.argv.slice(2);
+  if (!['dev', 'final'].includes(split)) throw new Error('usage: node eval/cuad/run.js <dev|final> [--check] [--embedders local,minilm]');
+  const out = resultPath(split);
+  const check = args.includes('--check');
+  if (split === 'final' && !check && fs.existsSync(out)) throw new Error(`${out} exists. The final set is scored once; use --check to verify it.`);
+  const make = { local: () => new LocalEmbeddingProvider(384), minilm: () => new MiniLMEmbeddingProvider() };
+  let names = args.includes('--embedders') ? args[args.indexOf('--embedders') + 1].split(',') : ['local'];
+  let only = null;
+  if (split === 'final') {
+    only = JSON.parse(fs.readFileSync(resultPath('dev'), 'utf8')).chosen;
+    names = [only.split(':')[1] || 'local'];
+  }
+  const result = await runSplit(split, { embedders: Object.fromEntries(names.map((n) => [n, make[n]()])), only });
+  if (split === 'dev') {
+    result.chosen = choose(result);
+    const hits = (run) => result.settings['per-contract'][run].rows.filter((r) => r.answerable).map((r) => r.rank !== null);
+    result.chosenVsOthers = Object.fromEntries(
+      Object.keys(result.settings['per-contract']).filter((r) => r !== result.chosen).map((r) => [r, mcnemarExact(hits(result.chosen), hits(r))])
+    );
+  }
+  print(result);
+  if (result.chosen) console.log(`\nchosen on dev: ${result.chosen}`);
+  const text = JSON.stringify(result, null, 1) + '\n';
+  if (check) {
+    const same = fs.readFileSync(out, 'utf8').replace(/\r/g, '') === text;
+    console.log(same ? 'CHECK OK' : 'CHECK FAILED: results differ');
+    process.exitCode = same ? 0 : 1;
+    return;
+  }
+  fs.writeFileSync(out, text);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((err) => {
+    console.error(err.message);
+    process.exit(1);
+  });
+}
