@@ -4,6 +4,8 @@
  *   node eval/cuad/run.js dev                  # compare BM25, vector and hybrid; writes results/cuad-dev.json
  *   node eval/cuad/run.js final                # the retriever chosen on dev, scored once → results/cuad-final.json
  *   node eval/cuad/run.js <dev|final> --check  # re-run and fail if the result differs from the committed file
+ *   node eval/cuad/run.js dev2                 # the improved version (clause strategy) on the dev contracts
+ *   node eval/cuad/run.js final2               # ... on 20 new contracts, scored once → results/cuad-final2.json
  *   --embedders local,minilm                   # dev only; minilm downloads a model from huggingface.co
  *
  * Fixed before the first run:
@@ -27,9 +29,10 @@ import { MiniLMEmbeddingProvider } from '../../src/services/embedding/minilm.js'
 import { getLLMProvider } from '../../src/services/llm/index.js';
 import { MemoryVectorStore } from '../../src/services/retrieval/vectorStore.js';
 import { BM25Index } from '../../src/services/retrieval/bm25.js';
+import { rankClause, buildClauseIndex } from '../../src/services/retrieval/clauseModel.js';
 import { rankBm25, rankRrf } from '../../src/services/retrieval/retriever.js';
 import { generateGroundedAnswer } from '../../src/services/query/answerer.js';
-import { loadCuad, chunkContract, labelPosition, labelShare, squash, SPLIT_PATH } from './cuad.js';
+import { loadCuad, chunkContract, labelPosition, labelShare, squash, SPLIT_PATH, SPLIT2_PATH } from './cuad.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const resultPath = (split) => path.join(__dirname, '..', 'results', `cuad-${split}.json`);
@@ -67,8 +70,10 @@ export function sharedQuestion(contract, question) {
   return `In the ${spans('Document Name')[0]}${two.length ? ` between ${two.join(' and ')}` : ''}: ${question}`;
 }
 
+const readSplit = (split) => JSON.parse(fs.readFileSync(split === 'final2' ? SPLIT2_PATH : SPLIT_PATH, 'utf8'))[split.replace('dev2', 'dev')];
+
 export function loadQuestions(cuad, split, setting) {
-  const s = JSON.parse(fs.readFileSync(SPLIT_PATH, 'utf8'))[split];
+  const s = readSplit(split);
   return [...s.answerable, ...s.absent].map((id) => {
     const at = id.lastIndexOf('__');
     const contract = cuad.get(id.slice(0, at));
@@ -84,11 +89,18 @@ export function loadQuestions(cuad, split, setting) {
 }
 
 /** One index with the app's retrievers. fullRanking: every chunk in order, to see how deep a miss lies. */
-async function buildIndex(chunks, embedders) {
+async function buildIndex(chunks, embedders, clauseModel) {
   const bm25 = new BM25Index(chunks.map((c) => c.text));
   const all = chunks.length;
   const { bm25: keyword } = makeRetrievers(chunks, bm25, null);
   const runs = { bm25: { top5: (q) => keyword.run(q), fullRanking: (q) => rankBm25(q, bm25, all).map((r) => r.index) } };
+  const clauses = clauseModel ? buildClauseIndex(chunks) : null;
+  if (clauses) {
+    runs.clause = {
+      top5: async (q) => rankClause(q, clauses)?.map((r) => ({ chunk: { ...chunks[r.index], clause: r.clause }, score: r.score })) ?? keyword.run(q),
+      fullRanking: (q) => (rankClause(q, clauses, all) ?? rankBm25(q, bm25, all)).map((r) => r.index),
+    };
+  }
   for (const [name, embedder] of Object.entries(embedders)) {
     const vectors = await embedder.embed(chunks.map((c) => c.text));
     const store = new MemoryVectorStore();
@@ -106,7 +118,7 @@ async function buildIndex(chunks, embedders) {
   return { chunks, runs };
 }
 
-async function askOne(q, index, run, llm) {
+async function askOne(q, index, run, llm, clauseModel) {
   const ranked = await index.runs[run].top5(q.question);
   const share = (c) => labelShare(c, q.contract.title, q.positions);
   const out = await generateGroundedAnswer({
@@ -116,6 +128,7 @@ async function askOne(q, index, run, llm) {
   });
   const row = { id: q.id, contract: q.contract.title, clause: q.clause, answerable: q.answerable, refused: out.refused, gated: out.gated, coverage: out.coverage, topScore: out.confidence };
   if (!q.answerable) return row;
+  if (clauseModel) row.citesLabel = out.citations.some((c) => share(c.chunk) === 1);
   const full = index.runs[run].fullRanking;
   const depth = full ? firstRelevantRank((await full(q.question)).map((i) => share(index.chunks[i]) === 1)) : null;
   return {
@@ -140,13 +153,14 @@ export function summarize(rows) {
     answerable_refused: rate(ans.map((r) => r.refused)),
     hit_at_5_half_label: rate(ans.map((r) => r.halfLabelInTop5)),
     hit_at_5_contracts_over_5_chunks: rate(ans.filter((r) => r.contractChunks > 5).map(hit)),
+    ...(ans[0].citesLabel === undefined ? {} : { answered_and_cites_label: rate(ans.map((r) => r.citesLabel)) }),
     labels_cut_by_chunk_borders: ans.filter((r) => r.labelCut).length,
   };
 }
 
-export async function runSplit(split, { embedders = {}, only = null } = {}) {
+export async function runSplit(split, { embedders = {}, only = null, clauseModel = false } = {}) {
   const cuad = loadCuad();
-  const { contracts } = JSON.parse(fs.readFileSync(SPLIT_PATH, 'utf8'))[split];
+  const { contracts } = readSplit(split);
   const llm = getLLMProvider('extractive');
   const perContract = new Map();
   for (const t of contracts) perContract.set(t, await chunkContract(cuad.get(t)));
@@ -154,16 +168,16 @@ export async function runSplit(split, { embedders = {}, only = null } = {}) {
   for (const setting of SETTINGS) {
     const indexes = new Map();
     if (setting === 'shared') {
-      const one = await buildIndex([...perContract.values()].flat(), embedders);
+      const one = await buildIndex([...perContract.values()].flat(), embedders, clauseModel);
       for (const t of contracts) indexes.set(t, one);
     } else {
-      for (const [t, chunks] of perContract) indexes.set(t, await buildIndex(chunks, embedders));
+      for (const [t, chunks] of perContract) indexes.set(t, await buildIndex(chunks, embedders, clauseModel));
     }
     const questions = loadQuestions(cuad, split, setting);
     settings[setting] = {};
-    for (const run of only ? [only] : Object.keys(indexes.get(contracts[0]).runs)) {
+    for (const run of only ? [only].flat() : Object.keys(indexes.get(contracts[0]).runs)) {
       const rows = [];
-      for (const q of questions) rows.push(await askOne(q, indexes.get(q.contract.title), run, llm));
+      for (const q of questions) rows.push(await askOne(q, indexes.get(q.contract.title), run, llm, clauseModel));
       settings[setting][run] = { metrics: summarize(rows), rows: rows.map(({ contract: _c, ...r }) => r) };
     }
   }
@@ -206,10 +220,10 @@ function format(result) {
 
 async function main() {
   const [split, ...args] = process.argv.slice(2);
-  if (!['dev', 'final'].includes(split)) throw new Error('usage: node eval/cuad/run.js <dev|final> [--check] [--embedders local,minilm]');
+  if (!['dev', 'final', 'dev2', 'final2'].includes(split)) throw new Error('usage: node eval/cuad/run.js <dev|final|dev2|final2> [--check] [--embedders local,minilm]');
   const out = resultPath(split);
   const check = args.includes('--check');
-  if (split === 'final' && !check && fs.existsSync(out)) throw new Error(`${out} exists. The final set is scored once; use --check to verify it.`);
+  if (split.startsWith('final') && !check && fs.existsSync(out)) throw new Error(`${out} exists. A final set is scored once; use --check to verify it.`);
   const make = { local: () => new LocalEmbeddingProvider(384), minilm: () => new MiniLMEmbeddingProvider() };
   let names = args.includes('--embedders') ? args[args.indexOf('--embedders') + 1].split(',') : ['local'];
   let only = null;
@@ -217,7 +231,13 @@ async function main() {
     only = JSON.parse(fs.readFileSync(resultPath('dev'), 'utf8')).chosen;
     names = [only.split(':')[1] || 'local'];
   }
-  const result = await runSplit(split, { embedders: Object.fromEntries(names.map((n) => [n, make[n]()])), only });
+  const clauseModel = split.endsWith('2');
+  if (clauseModel) {
+    // The improved version, the app default and the retriever chosen for "final", on the same questions.
+    only = split === 'final2' ? ['clause', 'bm25', JSON.parse(fs.readFileSync(resultPath('dev'), 'utf8')).chosen] : ['clause', 'bm25'];
+    names = only.map((r) => r.split(':')[1]).filter(Boolean);
+  }
+  const result = await runSplit(split, { embedders: Object.fromEntries(names.map((n) => [n, make[n]()])), only, clauseModel });
   if (split === 'dev') {
     result.chosen = choose(result);
     const hits = (run) => result.settings['per-contract'][run].rows.filter((r) => r.answerable).map((r) => r.rank !== null);

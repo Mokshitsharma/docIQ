@@ -2,7 +2,8 @@ import Chunk from '../../models/Chunk.js';
 import { getEmbeddingProvider } from '../embedding/index.js';
 import { getVectorStore } from './vectorStore.js';
 import { withEmbeddingCache } from '../cache/index.js';
-import { getKeywordIndex } from './keywordIndex.js';
+import { getKeywordIndex, getClauseIndex } from './keywordIndex.js';
+import { matchClause, rankClause } from './clauseModel.js';
 import logger from '../../utils/logger.js';
 
 /**
@@ -14,8 +15,10 @@ import logger from '../../utils/logger.js';
  *              which helps exact terms (dates, amounts, defined terms)
  *   "bm25"   — Okapi BM25 over every chunk of the workspace (no embedding call)
  *   "hybrid-rrf" — reciprocal-rank fusion of the full BM25 and vector rankings
+ *   "clause" — for questions about a known contract clause type, a trained classifier
+ *              (clauseModel.js) that also decides whether the clause exists; "bm25" for all others
  *
- * "bm25" and "hybrid-rrf" need a per-workspace keyword index (keywordIndex.js). A workspace
+ * "bm25", "hybrid-rrf" and "clause" need a per-workspace keyword index (keywordIndex.js). A workspace
  * too large for the index's memory budget is served with "hybrid" instead.
  *
  * Returns chunks hydrated from Mongo, each with a normalised `score` in [0,1].
@@ -27,7 +30,7 @@ export async function retrieve(question, {
   embeddingProvider,
   contentVersion,
 } = {}) {
-  if (strategy === 'bm25' || strategy === 'hybrid-rrf') {
+  if (strategy === 'bm25' || strategy === 'hybrid-rrf' || strategy === 'clause') {
     const kw = await getKeywordIndex(workspaceId, contentVersion);
     if (kw) return retrieveWithIndex(question, kw, { workspaceId, topK, strategy, embeddingProvider });
     logger.warn(`workspace ${workspaceId} exceeds the BM25 index budget; using hybrid retrieval`);
@@ -66,7 +69,12 @@ export async function retrieve(question, {
 
 async function retrieveWithIndex(question, kw, { workspaceId, topK, strategy, embeddingProvider }) {
   let ranked;
-  if (strategy === 'bm25') {
+  let ids = kw.ids;
+  if (strategy === 'clause' && matchClause(question)) {
+    const index = await getClauseIndex(workspaceId, kw);
+    ranked = rankClause(question, index, topK);
+    ids = index.ids;
+  } else if (strategy === 'bm25' || strategy === 'clause') {
     ranked = rankBm25(question, kw.index, topK);
   } else {
     const embedder = withEmbeddingCache(getEmbeddingProvider(embeddingProvider));
@@ -81,11 +89,11 @@ async function retrieveWithIndex(question, kw, { workspaceId, topK, strategy, em
   }
   if (ranked.length === 0) return [];
   // Defence in depth: the index is built per tenant, and this lookup is tenant-scoped too.
-  const chunks = await Chunk.find({ _id: { $in: ranked.map((r) => kw.ids[r.index]) }, workspaceId }).lean();
+  const chunks = await Chunk.find({ _id: { $in: ranked.map((r) => ids[r.index]) }, workspaceId }).lean();
   const byId = new Map(chunks.map((c) => [String(c._id), c]));
   return ranked
-    .filter((r) => byId.has(kw.ids[r.index]))
-    .map((r) => ({ ...byId.get(kw.ids[r.index]), score: Number(r.score.toFixed(4)) }));
+    .filter((r) => byId.has(ids[r.index]))
+    .map((r) => ({ ...byId.get(ids[r.index]), score: Number(r.score.toFixed(4)), ...(r.clause ? { clause: r.clause } : {}) }));
 }
 
 /**
