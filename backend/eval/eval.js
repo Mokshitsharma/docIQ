@@ -98,7 +98,7 @@ export async function buildChunks(sources) {
   return chunks;
 }
 
-function makeRetrievers(chunks, bm25, store) {
+export function makeRetrievers(chunks, bm25, store) {
   const asCandidate = (h) => ({ chunk: chunks[Number(h.id)], vectorScore: clamp01((h.score + 1) / 2) });
 
   return {
