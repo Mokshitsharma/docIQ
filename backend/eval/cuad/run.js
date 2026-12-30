@@ -144,15 +144,6 @@ export function summarize(rows) {
   };
 }
 
-const byClause = (rows) =>
-  Object.fromEntries(
-    [...Map.groupBy(rows, (r) => r.clause)].sort(([a], [b]) => (a < b ? -1 : 1)).map(([clause, rs]) => {
-      const ans = rs.filter((r) => r.answerable);
-      const absent = rs.filter((r) => !r.answerable);
-      return [clause, { hit_at_5: rate(ans.map((r) => r.rank !== null)), absent_refused: rate(absent.map((r) => r.refused)) }];
-    })
-  );
-
 export async function runSplit(split, { embedders = {}, only = null } = {}) {
   const cuad = loadCuad();
   const { contracts } = JSON.parse(fs.readFileSync(SPLIT_PATH, 'utf8'))[split];
@@ -173,7 +164,7 @@ export async function runSplit(split, { embedders = {}, only = null } = {}) {
     for (const run of only ? [only] : Object.keys(indexes.get(contracts[0]).runs)) {
       const rows = [];
       for (const q of questions) rows.push(await askOne(q, indexes.get(q.contract.title), run, llm));
-      settings[setting][run] = { metrics: summarize(rows), byClause: byClause(rows), rows: rows.map(({ contract: _c, clause: _k, ...r }) => r) };
+      settings[setting][run] = { metrics: summarize(rows), rows: rows.map(({ contract: _c, ...r }) => r) };
     }
   }
   return {
@@ -206,6 +197,13 @@ function print(result) {
   }
 }
 
+/** JSON with one line per question, to keep the committed file small and its diffs readable. */
+function format(result) {
+  const lines = [];
+  const json = JSON.stringify(result, (key, v) => (key === 'rows' ? v.map((r) => `@${lines.push(JSON.stringify(r)) - 1}@`) : v), 1);
+  return json.replace(/"@(\d+)@"/g, (_, i) => lines[i]) + '\n';
+}
+
 async function main() {
   const [split, ...args] = process.argv.slice(2);
   if (!['dev', 'final'].includes(split)) throw new Error('usage: node eval/cuad/run.js <dev|final> [--check] [--embedders local,minilm]');
@@ -229,7 +227,7 @@ async function main() {
   }
   print(result);
   if (result.chosen) console.log(`\nchosen on dev: ${result.chosen}`);
-  const text = JSON.stringify(result, null, 1) + '\n';
+  const text = format(result);
   if (check) {
     const same = fs.readFileSync(out, 'utf8').replace(/\r/g, '') === text;
     console.log(same ? 'CHECK OK' : 'CHECK FAILED: results differ');
