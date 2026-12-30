@@ -22,11 +22,13 @@ export class ExtractiveProvider extends LLMProvider {
     return 'extractive';
   }
 
-  async complete({ prompt, json = false }) {
+  async complete({ prompt, json = false, quotes = [] }) {
     if (json) {
       // Risk-extraction path asks for JSON — return an empty-but-valid shape.
       return '{}';
     }
+
+    if (quotes.length) return quotes.map((q) => `${q.sentence} [${q.marker}]`).join(' ');
 
     // Prefer an explicit "Question:" label; otherwise use whatever precedes the
     // context section ("Context:" / "Excerpts:").

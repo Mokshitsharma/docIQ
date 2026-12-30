@@ -4,6 +4,7 @@ import QueryLog from '../../models/QueryLog.js';
 import { retrieve } from '../retrieval/retriever.js';
 import { getLLMProvider } from '../llm/index.js';
 import { queryCoverage } from './coverage.js';
+import { clauseQuotes } from '../retrieval/clauseModel.js';
 import { buildPrompt, filterAnswer, StreamFilter } from './promptSafety.js';
 import { checkCitations, normalizeMarkers } from './citationCheck.js';
 import config from '../../config/index.js';
@@ -126,6 +127,9 @@ const REFUSED_CHECK = { status: 'refused', statements: [] };
  * its [n] markers are mapped back to chunks. Only passages the answer cites are returned as
  * citations, and each cited statement is checked against its passages (citationCheck.js).
  *
+ * Chunks of the "clause" strategy carry `clause.present`, the classifier's decision whether the
+ * documents contain the clause. It replaces the threshold and coverage gates, which compare words.
+ *
  * refused:  the answer is the refusal text
  * grounded: not refused, and at least one statement is supported by a passage it cites
  */
@@ -143,12 +147,15 @@ export async function generateGroundedAnswer({
   const coverage = Number(queryCoverage(question, chunks).toFixed(4));
 
   // Not enough signal → refuse rather than hallucinate.
-  if (chunks.length === 0 || topScore < threshold || coverage < minCoverage) {
+  const clause = chunks[0]?.clause;
+  if (chunks.length === 0 || (clause ? !clause.present : topScore < threshold || coverage < minCoverage)) {
     return { answer: REFUSAL, grounded: false, refused: true, confidence, coverage, citations: [], citationCheck: REFUSED_CHECK, gated: true };
   }
 
   const { prompt, quarantined, passages } = buildPrompt(question, chunks, docNameOf);
   const request = { system: SYSTEM_PROMPT, prompt, temperature: 0.1, maxTokens: 800 };
+  // Without an LLM the answer quotes sentences; for a clause question, the ones the classifier found.
+  if (clause && llm.name === 'extractive') request.quotes = clauseQuotes(passages, chunks.map((c) => c.ordinal), clause.index);
   const stream = onToken && llm.stream ? new StreamFilter(chunks, SYSTEM_PROMPT) : null;
   let raw = '';
   if (stream) {

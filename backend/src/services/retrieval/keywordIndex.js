@@ -2,6 +2,7 @@ import Chunk from '../../models/Chunk.js';
 import Workspace from '../../models/Workspace.js';
 import config from '../../config/index.js';
 import { BM25Index } from './bm25.js';
+import { buildClauseIndex } from './clauseModel.js';
 
 /**
  * BM25 index per workspace, built on first use from that workspace's chunks in Mongo and
@@ -42,6 +43,19 @@ async function build(workspaceId, version) {
     if (index.postingCount > config.cache.bm25MaxPostings) return { version, tooLarge: true };
   }
   return { version, ids, index };
+}
+
+/** Clause scores of the same chunks, computed on the first clause question and kept with the keyword index. */
+export function getClauseIndex(workspaceId, entry) {
+  entry.clauses ||= (async () => {
+    const chunks = await Chunk.find({ workspaceId }).sort({ documentId: 1, ordinal: 1 }).select('documentId ordinal text').lean();
+    const index = buildClauseIndex(chunks.map((c) => ({ docId: String(c.documentId), ordinal: c.ordinal, text: c.text })));
+    return { ...index, ids: chunks.map((c) => String(c._id)) };
+  })().catch((err) => {
+    entry.clauses = null; // try again on the next question
+    throw err;
+  });
+  return entry.clauses;
 }
 
 function evict() {
