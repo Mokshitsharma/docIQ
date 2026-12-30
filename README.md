@@ -22,7 +22,7 @@ pinned: false
 <!-- headline -->
 - Right passage in the top 5 for **98.3%** of 58 answerable questions over 5 public documents (development set)
 - Every answer cites its page; questions the documents do not cover are refused
-- **90** tests pass; retrieval takes about **22 ms** (p95)
+- **102** automated tests; retrieval takes about **22 ms** (p95)
 
 [**Live demo**](https://doc-iq-rose.vercel.app) · [**92 s video**](media/docIQ_demo.mp4) · [**Research notes**](docs/RESEARCH_NOTES.md)
 <!-- /headline -->
@@ -61,9 +61,7 @@ live link. Click the image to play, or [download the MP4](https://github.com/Mok
 Turn unstructured documents (contracts, invoices, compliance docs) into a
 queryable, source-cited knowledge base.
 
-This repo implements the MVP described in
-[`rag-document-intelligence-spec.md`](./rag-document-intelligence-spec.md):
-upload → ingest (parse / chunk / embed) → ask → grounded answer with citations,
+The flow: upload → ingest (parse / chunk / embed) → ask → grounded answer with citations,
 plus automatic risk/clause extraction, per-workspace dynamic config, and query
 history.
 
@@ -73,8 +71,7 @@ history.
 docIQ/
 ├── backend/     Node.js + Express + MongoDB + (optional) BullMQ/Redis
 ├── frontend/    Next.js (App Router) + Tailwind — upload UI, chat, source viewer
-├── docker-compose.yml   MongoDB + Redis + Chroma for local dev
-└── rag-document-intelligence-spec.md
+└── docker-compose.yml   MongoDB + Redis + Chroma for local dev
 ```
 
 ## Quick start

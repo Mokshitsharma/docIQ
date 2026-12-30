@@ -1,8 +1,11 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { LLMProvider } from './base.js';
 
+// Gemini 3 models think before they answer, and the thinking counts against the output limit.
+const THINKING_ROOM = 1024;
+
 export class GeminiProvider extends LLMProvider {
-  constructor({ apiKey, model = 'gemini-1.5-flash' }) {
+  constructor({ apiKey, model = 'gemini-3.8-flash' }) {
     super();
     if (!apiKey) throw new Error('GEMINI_API_KEY required for gemini LLM');
     this._model = model;
@@ -13,13 +16,13 @@ export class GeminiProvider extends LLMProvider {
     return 'gemini';
   }
 
-  _modelFor({ system, temperature = 0.1, maxTokens = 1024, json = false }) {
+  _modelFor({ system, maxTokens = 1024, json = false }) {
     return this._client.getGenerativeModel({
       model: this._model,
       systemInstruction: system || undefined,
       generationConfig: {
-        temperature,
-        maxOutputTokens: maxTokens,
+        maxOutputTokens: maxTokens + THINKING_ROOM,
+        thinkingConfig: { thinkingLevel: 'low' },
         responseMimeType: json ? 'application/json' : 'text/plain',
       },
     });

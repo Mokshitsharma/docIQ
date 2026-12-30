@@ -33,7 +33,7 @@ Detailed results, scope and next steps. The overview is in the [README](../READM
   threshold. It was chosen on a 24-question dev split from the same 5 documents and the same author, so
   it may not transfer to other corpora. Its dev accuracy (mean 0.875) is higher than on the test set.
   0.30, 0.35 and 0.40 tied on dev, and the lowest was taken.
-- **Not exercised by any test or eval:** the BullMQ/Redis queue, Gemini embeddings and the live LLM providers.
-  Chroma and the OpenAI-compatible streaming client are tested against local stand-ins only. The eval uses text
+- **Tested against local stand-ins only:** Gemini answers and embeddings, Chroma and the OpenAI-compatible streaming
+  client. The BullMQ queue and its worker are tested against a real Redis server in CI (`test/queue.test.js`). The eval uses text
   snapshots, so it does not measure page numbers of citations. `verify:e2e` uses an in-memory MongoDB
   (`mongodb-memory-server`); this machine has no local MongoDB or Docker.
