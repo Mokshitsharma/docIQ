@@ -1,7 +1,7 @@
 /**
  * CUAD v1: loading, the fixed random selection, and the position of the lawyers' labels in the chunks.
  *
- *   node eval/cuad/cuad.js     # rebuilds split.json from the seed and fails if it differs from the committed file
+ *   node eval/cuad/cuad.js     # rebuilds split.json and split2.json from the seed; fails if they differ from the committed files
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,6 +13,7 @@ import { chunkPages } from '../../src/services/ingestion/chunker.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const DATA_PATH = path.join(__dirname, 'data', 'CUADv1.json');
 export const SPLIT_PATH = path.join(__dirname, 'split.json');
+export const SPLIT2_PATH = path.join(__dirname, 'split2.json');
 
 const SEED = 1234;
 const CONTRACTS = 20;
@@ -66,7 +67,7 @@ function isNearCopy(a, b) {
 }
 
 /** The first 40 contracts of the random order, skipping near-copies of contracts already drawn. */
-function drawContracts(cuad) {
+function drawContracts(cuad, count = 2 * CONTRACTS) {
   const drawn = [];
   const skipped = [];
   for (const title of shuffle([...cuad.keys()].sort(), SEED)) {
@@ -74,26 +75,45 @@ function drawContracts(cuad) {
     const copyOf = drawn.find((d) => isNearCopy(sh, d.sh));
     if (copyOf) skipped.push({ title, nearCopyOf: copyOf.title });
     else drawn.push({ title, sh });
-    if (drawn.length === 2 * CONTRACTS) break;
+    if (drawn.length === count) break;
   }
-  return { order: drawn.map((d) => d.title), skipped };
+  return { order: drawn.map((d) => d.title), skipped, drawn };
 }
 
-/** Simple random samples: 2 x 20 contracts, then 100 labelled and 40 empty contract/clause pairs in each. */
+/** Simple random samples: 100 labelled and 40 empty contract/clause pairs of the split's 20 contracts. */
+function drawQuestions(cuad, contracts, name, i) {
+  const pairs = contracts.flatMap((title) => [...cuad.get(title).labels].map(([clause, l]) => ({ id: `${title}__${clause}`, present: l.spans.length > 0 })));
+  const pick = (present, n, k) => {
+    const pool = pairs.filter((p) => p.present === present).map((p) => p.id);
+    if (pool.length < n) throw new Error(`${name}: only ${pool.length} questions with present=${present}`);
+    return shuffle(pool, SEED + 1 + i * 2 + k).slice(0, n);
+  };
+  return { contracts, answerable: pick(true, ANSWERABLE, 0), absent: pick(false, ABSENT, 1) };
+}
+
 export function buildSplit(cuad) {
   const { order, skipped } = drawContracts(cuad);
-  const splits = {};
-  ['dev', 'final'].forEach((name, i) => {
-    const contracts = order.slice(i * CONTRACTS, (i + 1) * CONTRACTS);
-    const pairs = contracts.flatMap((title) => [...cuad.get(title).labels].map(([clause, l]) => ({ id: `${title}__${clause}`, present: l.spans.length > 0 })));
-    const pick = (present, n, k) => {
-      const pool = pairs.filter((p) => p.present === present).map((p) => p.id);
-      if (pool.length < n) throw new Error(`${name}: only ${pool.length} questions with present=${present}`);
-      return shuffle(pool, SEED + 1 + i * 2 + k).slice(0, n);
-    };
-    splits[name] = { contracts, answerable: pick(true, ANSWERABLE, 0), absent: pick(false, ABSENT, 1) };
-  });
+  const splits = Object.fromEntries(['dev', 'final'].map((name, i) => [name, drawQuestions(cuad, order.slice(i * CONTRACTS, (i + 1) * CONTRACTS), name, i)]));
   return { source: 'CUAD v1 (The Atticus Project, CC BY 4.0), CUADv1.json', seed: SEED, idFormat: '<contract title>__<clause type>', skippedNearCopies: skipped, ...splits };
+}
+
+/**
+ * Second unseen test, for the version improved after "final" was scored: the next 20 contracts of the
+ * same random order, questions drawn the same way. train: all contracts outside the three test sets
+ * that are not near-copies of any contract in them.
+ */
+export function buildSplit2(cuad) {
+  const { order, drawn } = drawContracts(cuad, 3 * CONTRACTS);
+  const used = new Set(order);
+  const nearCopies = [];
+  const train = [...cuad.keys()].sort().filter((title) => {
+    if (used.has(title)) return false;
+    const sh = shingles(cuad.get(title).text);
+    const copy = drawn.some((d) => isNearCopy(sh, d.sh));
+    if (copy) nearCopies.push(title);
+    return !copy;
+  });
+  return { seed: SEED, final2: drawQuestions(cuad, order.slice(2 * CONTRACTS), 'final2', 2), excludedNearCopies: nearCopies, train };
 }
 
 /**
@@ -130,14 +150,17 @@ export function labelShare(chunk, title, positions) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const text = JSON.stringify(buildSplit(loadCuad()), null, 2) + '\n';
-  if (!fs.existsSync(SPLIT_PATH)) {
-    fs.writeFileSync(SPLIT_PATH, text);
-    console.log(`wrote ${SPLIT_PATH}`);
-  } else if (fs.readFileSync(SPLIT_PATH, 'utf8').replace(/\r/g, '') === text) {
-    console.log('CHECK OK: split.json matches the seed');
-  } else {
-    console.error('CHECK FAILED: split.json differs from what the seed gives');
-    process.exit(1);
+  const cuad = loadCuad();
+  for (const [file, build] of [[SPLIT_PATH, buildSplit], [SPLIT2_PATH, buildSplit2]]) {
+    const text = JSON.stringify(build(cuad), null, 2) + '\n';
+    if (!fs.existsSync(file)) {
+      fs.writeFileSync(file, text);
+      console.log(`wrote ${file}`);
+    } else if (fs.readFileSync(file, 'utf8').replace(/\r/g, '') === text) {
+      console.log(`CHECK OK: ${path.basename(file)} matches the seed`);
+    } else {
+      console.error(`CHECK FAILED: ${path.basename(file)} differs from what the seed gives`);
+      process.exit(1);
+    }
   }
 }
