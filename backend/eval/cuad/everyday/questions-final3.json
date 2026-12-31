@@ -1,0 +1,396 @@
+{
+ "writtenBy": "qwen/qwen3.8-27b",
+ "prompt": "eval/cuad/everyday/write-questions.js",
+ "types": {
+  "Document Name": [
+   "What is the title of the document I just uploaded?",
+   "Can you tell me the name of this contract?",
+   "What file name is assigned to this agreement?",
+   "How is this document identified by its title?",
+   "What is the specific name listed at the top of the contract?",
+   "Could you please state the official name of this paperwork?"
+  ],
+  "Parties": [
+   "Who are the specific names of the companies or people who need to sign this document to make it official?",
+   "Can you list the full legal names and addresses for every party involved in this agreement?",
+   "Are there any other businesses or individuals named in this contract besides my company that are bound by these terms?",
+   "How do I know if the person who signed on the other side actually had the authority to represent their business?",
+   "Does this contract list any specific departments or roles within the other company that are responsible for fulfilling their obligations?",
+   "Who exactly are the counterparties in this deal, and are there any subsidiaries or affiliates mentioned that might be involved?"
+  ],
+  "Agreement Date": [
+   "What is the date written at the beginning of this contract?",
+   "Can you tell me the specific day this agreement was signed?",
+   "When exactly was this contract dated?",
+   "Do you see a start date on the first page of the document?",
+   "What is the date listed in the header of the contract?",
+   "Is there a clear date showing when this agreement was finalized?"
+  ],
+  "Effective Date": [
+   "When does this agreement officially start?",
+   "What is the specific date this contract becomes active?",
+   "From what date am I bound by the terms in this document?",
+   "On which day does this deal actually kick in?",
+   "How do I know when this contract is considered in effect?",
+   "What is the start date listed for this agreement?"
+  ],
+  "Expiration Date": [
+   "When does the first part of this agreement end?",
+   "What is the last day of the initial contract length?",
+   "How long do I have to commit before I can decide to walk away?",
+   "On what date does the standard term of this deal run out?",
+   "When is the deadline for the first term of our business relationship?",
+   "What is the expiration date for the first period of this contract?"
+  ],
+  "Renewal Term": [
+   "How long is the agreement extended if we don't end it in time?",
+   "Does the contract automatically renew itself after we finish the first year?",
+   "If I don't send a notice to stop it, how long does the next period last?",
+   "What is the length of the extension when the contract renews on its own?",
+   "Can they extend this deal without asking me, and if so, for how long?",
+   "After the main term ends, what is the duration of the next billing cycle?"
+  ],
+  "Notice Period To Terminate Renewal": [
+   "How many days before the end of the term do I need to tell them I don't want to renew?",
+   "What is the deadline I must meet to stop this contract from automatically renewing?",
+   "If I want to cancel before it renews, how much advance notice do I have to give?",
+   "When is the last day I can send a letter saying I am not continuing with this agreement?",
+   "How far in advance before the renewal date do I need to notify them if I want to walk away?",
+   "Is there a specific number of days I need to warn them before the contract rolls over if I want to end it?"
+  ],
+  "Governing Law": [
+   "Which state's rules should I follow if we get into a disagreement about this agreement?",
+   "If I need to figure out what a word means in this contract, which location's laws apply?",
+   "Is there a sentence that says which country's legal system controls this document?",
+   "Where do I look for the law that decides how this contract is read and understood?",
+   "Which state's courts would use their own laws to settle a dispute over this paper?",
+   "Does this contract say it is governed by the laws of a specific place, and if so, which one?"
+  ],
+  "Most Favored Nation": [
+   "Does the contract say I get the same deal if you sell this to someone else for a lower price?",
+   "Am I guaranteed the best terms if you offer better conditions to another customer?",
+   "If you give a discount to a new client, do I automatically get that same discount?",
+   "Does this agreement promise that no one else will get a better price or terms than me?",
+   "Can I claim the same favorable terms if a third party secures them with you?",
+   "If someone else gets a better deal on this service, does the contract let me switch to those terms?"
+  ],
+  "Non-Compete": [
+   "If I leave this job, am I allowed to open my own business in the same industry?",
+   "Does this contract stop me from working for another company in the same field?",
+   "Am I banned from doing work for a competitor after I quit?",
+   "Do I have to agree not to do business in this specific city or state?",
+   "Is there a rule that says I can't use a specific technology or method if I find a new job?",
+   "Will I be in trouble for talking to customers who might want to hire me directly instead of through this company?"
+  ],
+  "Exclusivity": [
+   "Do I have to buy all my supplies from this company and not from anyone else?",
+   "Am I allowed to work with other vendors or partners at the same time as this contract?",
+   "Can I sell this product to other companies or do I have to keep it just for them?",
+   "What stops me from using another company's software instead of theirs?",
+   "Does this agreement force me to stop doing business with my other suppliers?",
+   "If I end this contract, am I still on the hook to only use their tech for a while?"
+  ],
+  "No-Solicit Of Customers": [
+   "Can I start doing business with your current clients after we stop working together?",
+   "Do I have to give up my old customers if I leave the company?",
+   "Am I not allowed to call any of your partners to offer my services?",
+   "How long do I have to wait before I can contact your client list?",
+   "Does this rule stop me from signing a deal with a company you currently work with?",
+   "Is it okay to bid for a job you lost recently?"
+  ],
+  "Competitive Restriction Exception": [
+   "Can I sign a new deal with a competitor if I bring in my own personal clients?",
+   "Is there a way to keep selling to my current customers even though the contract says I can't?",
+   "What specific situations are allowed where I can work with someone else in the same industry?",
+   "Are there any loopholes that let me talk to other suppliers during the term of this agreement?",
+   "Which parts of the rules about not poaching my old clients can actually be ignored?",
+   "Can I do side work for a rival company if it doesn't involve stealing their active customers?"
+  ],
+  "No-Solicit Of Employees": [
+   "Can I hire someone who currently works for the other company while our contract is active?",
+   "What happens if I try to recruit a contractor from the other side after our agreement ends?",
+   "Does this contract stop me from asking their employees to switch over to my business?",
+   "Am I allowed to contact their staff to offer them jobs once our contract is done?",
+   "Is there a rule against poaching any of the people working for the other party?",
+   "If I bring on a new employee who used to be a contractor for the other company, am I breaking the rules in this contract?"
+  ],
+  "Non-Disparagement": [
+   "Do I have to promise not to say bad things about the other company?",
+   "Is there a section where I agree to stop talking negatively about them?",
+   "What happens if I complain to my friends about this business partner?",
+   "Does this contract stop me from posting negative reviews about them online?",
+   "Am I required to keep quiet about any problems I have with the other party?",
+   "Can I tell people that I had a bad experience with this company after we sign?"
+  ],
+  "Termination For Convenience": [
+   "If I want to stop working with you, do I have to give you a reason why?",
+   "Can I just send a letter saying I'm done with the contract without saying anything went wrong?",
+   "Do I get to walk away from this deal if I change my mind, even if you did nothing wrong?",
+   "Is it allowed for me to cancel this agreement without there being a specific issue between us?",
+   "Can I end our partnership just because I decide I don't want to continue, regardless of the work performed?",
+   "Do I need to prove you made a mistake before I can decide to end this contract?"
+  ],
+  "Rofr/Rofo/Rofn": [
+   "Does this contract say if I sell my shares, the other person has to give me a chance to buy them before anyone else?",
+   "If the company wants to add a new partner, do I have the right to negotiate a deal for their share first?",
+   "Am I forced to offer any new technology I create to the other party before I can license it to someone else?",
+   "If I decide to sell the company's products to a new distributor, does the other side get to say they want to buy those sales first?",
+   "Do I have to ask the other party if they want to buy my interest in the business before I can list it for sale to the public?",
+   "If the contract lets me market new services, do I have to offer that opportunity to the other party before I approach other clients?"
+  ],
+  "Change Of Control": [
+   "If I sell my company to another business, can the client cancel our agreement just because I am no longer in charge?",
+   "Does the contract say I have to tell you before I merge with a partner or change who owns the company?",
+   "If my business is bought out by a bigger corporation, do you get the right to end our contract instantly?",
+   "Are there any rules in this agreement about what happens if I transfer all my assets to a new entity?",
+   "If I go through a major ownership change, do I need your permission to keep working with you?",
+   "Does the contract require me to give you notice if my company undergoes a buyout or stock sale?"
+  ],
+  "Anti-Assignment": [
+   "Can I hand this deal off to someone else without you saying yes first?",
+   "Do I need to give you a heads-up if I let another company take over my part of this agreement?",
+   "Is there a rule that says I can't swap out my company for a different business unless you agree?",
+   "Does the contract stop me from letting a new partner handle my side of things without checking with you?",
+   "What happens if I try to transfer my rights under this deal to a third party without your okay?",
+   "Am I allowed to pass this contract on to another business just by sending a letter, or do we need to talk about it first?"
+  ],
+  "Revenue/Profit Sharing": [
+   "Do I have to give them a cut of my sales if they use the software I built?",
+   "Is there any part of this deal where I have to split my profits with them?",
+   "Do they get paid a percentage of the money I make from the products they supplied?",
+   "Will I need to share the income from the consulting services I provide under this agreement?",
+   "Does this contract require me to pass on a portion of the earnings from the IP we are creating together?",
+   "Am I obligated to pay them a fee based on how much business I generate using their platform?"
+  ],
+  "Price Restrictions": [
+   "Can the seller increase the cost of the services listed in here?",
+   "Is there a limit on how much they can raise the price of the goods?",
+   "Does this contract prevent them from lowering the price of any items?",
+   "Am I allowed to change the price I charge for my technology under these terms?",
+   "Is there a rule about whether the vendor can hike up their fees later on?",
+   "Do the terms stop either side from cutting the prices for the products provided?"
+  ],
+  "Minimum Commitment": [
+   "Do I have to buy a certain amount of stuff from them every month?",
+   "Is there a limit on the least number of items I'm required to order?",
+   "Has the contract set a minimum dollar amount I must spend with you?",
+   "Am I locked into purchasing a specific quantity of goods per year?",
+   "What is the smallest order I can place without incurring a penalty?",
+   "Are there any thresholds I need to meet in terms of units ordered each quarter?"
+  ],
+  "Volume Restriction": [
+   "Is there a specific number of units or hours I can use before you start charging me more money?",
+   "Do I need to ask for your permission if I plan to use the service more than the amount said in the agreement?",
+   "Will my monthly bill go up if I order more products than the limit listed in this document?",
+   "What happens if I accidentally go over the usage cap—do I pay a penalty or just the extra cost?",
+   "Is there a set limit on how much I can use the software, and what is the process if I need to exceed it?",
+   "Does the contract charge an extra fee if my team uses the service beyond the agreed-upon volume?"
+  ],
+  "Ip Ownership Assignment": [
+   "If I invent a new product while working on this deal, do I keep the rights to it?",
+   "Does the contract say that any new designs I make for you automatically belong to you?",
+   "If I write code or create graphics for this project, does ownership of that work transfer to the client?",
+   "Who owns the new ideas or technologies that might be developed during our partnership?",
+   "Is there a clause that states all my future work created under this agreement becomes the counterparty's property?",
+   "If I create something new while fulfilling this contract, does it become the other party's asset at the end of the term?"
+  ],
+  "Joint Ip Ownership": [
+   "Does this contract say that both of us will own any new ideas or inventions created together?",
+   "Does it state that any new software or designs made during this time belong to both of us equally?",
+   "Is there a rule in here that says the other party doesn't own the intellectual property we might create jointly?",
+   "Does it mention if the other company gets a share of ownership for anything we develop together?",
+   "Does the contract include a section about sharing ownership of any new brands or logos we might create?",
+   "Is it clear in this document that we would be co-owners of any new code or patents generated by our partnership?"
+  ],
+  "License Grant": [
+   "Does this contract let me use the other side's stuff",
+   "Is there a part where they say I am allowed to use their product",
+   "Who is giving permission for the other person to use their material in this paper",
+   "Does it say I have the right to use what they are selling me",
+   "Is there a section that says I can use their logo or content",
+   "Does the document state that I am allowed to use their services"
+  ],
+  "Non-Transferable License": [
+   "Can I give the rights from this agreement to another company?",
+   "Is it allowed for me to sell the license to someone else?",
+   "What happens if I try to let another business use the license?",
+   "Am I stopped from sharing the license with a partner?",
+   "Do I have the right to pass the license on to a new owner?",
+   "Can I hand over the license to a third party without asking?"
+  ],
+  "Affiliate License-Licensor": [
+   "Does this contract allow someone who works for the company that owns the rights to me to use their own company's stuff?",
+   "Is there any part of the deal where the people behind the main owner are also allowed to lend us their own ideas?",
+   "Could the company's partners or related businesses hand us licenses to their separate inventions?",
+   "Does the contract cover stuff that belongs to the owner's other companies or family members?",
+   "Am I getting permission to use any technology that belongs to the owner's sister companies or investors?",
+   "Does the contract let associated business groups owned by the licensor share their own tools with us?"
+  ],
+  "Affiliate License-Licensee": [
+   "Does this contract let the company I'm signing with give access to the stuff to their related companies too?",
+   "Can the person paying me use the license stuff for their sister companies or parent company as well?",
+   "If I license something to a big corporation, do their other business units get to use it automatically?",
+   "Is it allowed for the other side to share the rights from this deal with their friends or other companies they own?",
+   "Do the terms of this agreement cover any other businesses that are basically part of the main company I'm dealing with?",
+   "Can the company I'm working with pass along the permission to use the product to their own subsidiaries?"
+  ],
+  "Unlimited/All-You-Can-Eat-License": [
+   "Does this contract let me use the service as much as I want without a cap?",
+   "Is there a part that says I get an all-you-can-eat deal for usage?",
+   "Can I use the product unlimited times or is there a limit written down?",
+   "Does the agreement give me full access to use everything with no restrictions?",
+   "Is there a clause that allows me to use the service without counting how many times I do it?",
+   "Am I allowed to use the service as much as I need without hitting a ceiling?"
+  ],
+  "Irrevocable Or Perpetual License": [
+   "Does this contract say I can use their stuff forever?",
+   "Is there a clause that says they can't take away my right to use the product?",
+   "Will I still have the rights to use this even if we stop doing business together?",
+   "Does the contract promise that my access never ends?",
+   "Is the permission to use their technology given to me permanently?",
+   "Can they ever decide to stop letting me use what they licensed to me?"
+  ],
+  "Source Code Escrow": [
+   "If you go out of business, do I get to take your company's code and keep using it?",
+   "Does this contract make you put your source code in safe hands for me to access if you stop doing business?",
+   "Who gets to have the actual code if your company goes bankrupt?",
+   "Is there a rule that says you have to hand over the code to a neutral third party so I can get it if you disappear?",
+   "What happens to the code repository if you can't pay your bills and close down?",
+   "Do you have to store the code with someone else so I can grab it if your business fails?"
+  ],
+  "Post-Termination Services": [
+   "Do I still have to pay for services after the contract ends?",
+   "Is there a period after the contract is over where I still have to work with them?",
+   "Do I owe them any money once the agreement is finished?",
+   "Will they help me move my files or data to a new provider after we split?",
+   "Do I have to give them business for a little while after the contract expires?",
+   "Is there anything I have to keep doing or provide to them after the contract is over?"
+  ],
+  "Audit Rights": [
+   "Can I visit your office to check your records to make sure you are following the deal?",
+   "Am I allowed to look at your financial statements to verify you are paying me correctly?",
+   "Do I have the right to inspect your warehouse to ensure you are handling the goods as agreed?",
+   "Can I send someone to review your books to confirm you met all the terms in the contract?",
+   "Is there a clause that lets me audit your operations to make sure you are compliant?",
+   "Would I be permitted to examine your records to prove that the service level was actually met?"
+  ],
+  "Uncapped Liability": [
+   "If I break the rules in this contract, is there a limit to how much money they can ask me to pay?",
+   "Does this agreement say that if I accidentally share their secret info, I could be sued for an unlimited amount?",
+   "Is there any cap on what I owe them if I accidentally use their copyrighted material without permission?",
+   "Can they charge me an endless amount if I fail to do my job as promised in this document?",
+   "If I violate the confidentiality section, is the penalty just a fixed number or could I have to pay whatever they want?",
+   "Is there a maximum limit on damages if I breach the terms, or could the cost go as high as the lawsuit goes?"
+  ],
+  "Cap On Liability": [
+   "Is there a limit to how much money I have to pay if I break this contract?",
+   "How long do they have to file a complaint or sue me after an issue happens?",
+   "What is the maximum amount of damages they can charge me if I fail to do my part?",
+   "Does this agreement put a ceiling on the total costs I might owe for any mistakes?",
+   "If I violate the rules, is there a limit to the fine or penalty they can ask for?",
+   "How much is the highest amount of money I am responsible for if things go wrong?"
+  ],
+  "Liquidated Damages": [
+   "Does the contract say how much money I would have to pay if I decide to stop working with you before the time is up?",
+   "If I break the rules in this agreement, is there a specific amount of money I would owe you as a penalty?",
+   "Is there a fee listed in the document that I have to pay just for canceling the contract?",
+   "Does the contract set a fixed price for damages if either of us ends up breaking our promises?",
+   "What is the cost to me if I terminate this deal early, according to the written terms?",
+   "Does the agreement include a clause where one side pays the other a set sum if the relationship ends due to a violation?"
+  ],
+  "Warranty Duration": [
+   "How long does the seller have to fix any defects in the product?",
+   "What is the time limit for the company to replace the service if it doesn't work properly?",
+   "For how many months or years am I covered if the technology fails?",
+   "How long do I have to report errors in the work before the warranty expires?",
+   "What is the specific period of time the vendor guarantees the product against defects?",
+   "How long is the protection period for any bugs or issues in the delivered software?"
+  ],
+  "Insurance": [
+   "Does this contract say I need to get and keep an insurance policy for their benefit?",
+   "Is there a clause that makes me buy insurance to cover them if something goes wrong?",
+   "Does it require me to carry insurance that protects the other company from my actions?",
+   "Who is required to pay for insurance that benefits the other side of this deal?",
+   "Does this paper make me responsible for getting liability insurance for their protection?",
+   "Is there a specific insurance I have to maintain just for the other party's sake?"
+  ],
+  "Covenant Not To Sue": [
+   "Can I sue you if I think you stole my patent idea that isn't part of this deal?",
+   "Does this contract stop me from challenging whether you actually own the software license you're selling me?",
+   "Am I giving up my right to tell a judge that your trademark registration is invalid?",
+   "If I have a separate business dispute with you that has nothing to do with this agreement, can I still take you to court?",
+   "Does signing this mean I can't fight back if you claim I'm using intellectual property that belongs to you?",
+   "Will I be forbidden from arguing in court that your copyright on that design is fake or not yours?"
+  ],
+  "Third Party Beneficiary": [
+   "Does this contract allow anyone who isn't signing it to hold me responsible for paying them?",
+   "Is there a person or company outside of this deal that gets to benefit from our promises?",
+   "Can some third party sue me directly based on what's written in this paper?",
+   "Who are the people not on the signature line who still have rights under this agreement?",
+   "Does this deal give anyone else the power to enforce these terms without being a party to it?",
+   "Am I agreeing to do things for people I don't work with directly?"
+  ]
+ },
+ "other": [
+  "How do I actually pay the invoices when they come in?",
+  "Do I have to pay the full amount upfront or can I pay in installments?",
+  "What happens if I dispute a specific line item on an invoice?",
+  "Are there any hidden fees or surcharges besides the base price?",
+  "Is the quoted price fixed for the first year or does it change?",
+  "What are the penalties if I pay my invoices late?",
+  "Can I get a discount if I pay early?",
+  "Who is responsible for keeping our business secrets safe?",
+  "What exactly counts as confidential information under this deal?",
+  "Do I have to share my customer lists with them?",
+  "How long do I have to keep their information secret after we end the contract?",
+  "What happens if I accidentally leak some sensitive data?",
+  "If their product causes damage to a third party, who has to pay for it?",
+  "Do I need to protect them if a customer sues them for something related to my use of their service?",
+  "Is there a limit to how much I might have to pay if I have to indemnify them?",
+  "What if a hurricane stops them from delivering the goods?",
+  "Does a pandemic count as an excuse for them not to meet deadlines?",
+  "How many days of extra time do they get if something happens that is out of their control?",
+  "Who pays for the shipping costs if the order is shipped to a remote area?",
+  "When do I officially own the products after they are shipped?",
+  "What happens if the package is lost in the mail?",
+  "Do I get to test the software before I have to pay for it?",
+  "How many days do I have to decide if the product meets my needs?",
+  "What specific criteria do I use to decide if the product is acceptable?",
+  "What happens if the system goes down on a Monday morning?",
+  "How quickly do I have to respond to a tech support ticket?",
+  "Do I get a dedicated support person or do I go through a general queue?",
+  "What are the business hours for their help desk?",
+  "Who is responsible for securing the data I upload to their platform?",
+  "Do they have to follow specific data protection laws like GDPR?",
+  "Can they sell my customer data to other companies?",
+  "What does the contract say about protecting my personal information?",
+  "How do I officially tell them I am cancelling or changing an order?",
+  "Do I have to send emails or can I just call my account manager?",
+  "Where do I send formal notices if there is a problem?",
+  "Do I have to go through a private mediator before I can sue them?",
+  "In which city or state will any lawsuits have to happen?",
+  "Do I have to pay their legal fees if I win a dispute?",
+  "What counts as a serious violation that lets me end the contract immediately?",
+  "How many chances do I get to fix a problem before they can fire me?",
+  "Do they have to fix their mistake within a certain number of days?",
+  "Who pays the sales tax on these services?",
+  "Are there any taxes I have to pay out of my pocket because of this contract?",
+  "Do I need to get a tax exemption certificate?",
+  "Who picks the people that will be working on my project?",
+  "Can I fire a specific employee if I don't like their work?",
+  "Do I have to pay for the training of my own staff?",
+  "How many hours of training are included in the price?",
+  "Do they have to help me advertise the product?",
+  "Am I allowed to use their logo in my marketing materials?",
+  "Do I have to send them monthly reports on how the product is being used?",
+  "What format do the reports need to be in?",
+  "How often do I have to submit these performance reports?",
+  "What does the term \"Business Day\" mean in this document?",
+  "Is there a specific definition for what counts as \"Acceptable Quality\"?",
+  "Am I allowed to sell their product in my own state?",
+  "Are there any regions where I am not permitted to operate?",
+  "Do I have to meet specific technical specs for the hardware?",
+  "What happens if the software doesn't run on my current computer setup?",
+  "Who is my main point of contact for day-to-day questions?"
+ ]
+}
