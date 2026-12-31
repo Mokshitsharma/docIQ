@@ -13,6 +13,7 @@ const settingsSchema = new mongoose.Schema(
       enum: ['vector', 'hybrid', 'bm25', 'hybrid-rrf', 'clause'],
       default: () => config.defaults.retrievalStrategy,
     },
+    clauseSearch: { type: Boolean, default: () => config.defaults.clauseSearch },
     confidenceThreshold: {
       type: Number,
       default: () => config.defaults.confidenceThreshold,
@@ -44,6 +45,7 @@ export const EDITABLE_SETTINGS = [
   'llmProvider',
   'embeddingProvider',
   'retrievalStrategy',
+  'clauseSearch',
   'confidenceThreshold',
 ];
 

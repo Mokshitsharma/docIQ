@@ -1,10 +1,11 @@
 /**
  * Trains the clause model of the app (src/services/retrieval/clauseModel.js) on the lawyers' labels.
  *
- *   node eval/cuad/train-clauses.js     # → src/services/retrieval/clause-model.json, results/cuad-clause-cv.json
+ *   node eval/cuad/train-clauses.js     # → src/services/retrieval/clause-model.json, results/cuad-clause-cv3.json
+ *   node eval/cuad/train-clauses.js v2  # the model scored on final2 → models/clause-model-v2.json, results/cuad-clause-cv.json
  *
- * Only the "train" contracts of split2.json are used: none of the dev, final and final2 contracts, and
- * no near-copy of them. The refusal threshold comes from 5-fold cross-validation on the train contracts:
+ * Only the "train" contracts of split3.json (v2: split2.json) are used: none of the dev and final contracts
+ * drawn so far, and no near-copy of them. The refusal threshold comes from 5-fold cross-validation on the train contracts:
  * the value with the highest (absent refused + answerable not refused).
  */
 import fs from 'node:fs';
@@ -13,12 +14,14 @@ import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { CLAUSE_DIM, CLAUSE_MODEL_PATH, clauseSentences, clauseFeatures } from '../../src/services/retrieval/clauseModel.js';
 import { mulberry32 } from '../lib/metrics.js';
-import { loadCuad, chunkContract, labelPosition, SPLIT2_PATH } from './cuad.js';
+import { loadCuad, chunkContract, labelPosition, CLAUSE_MODEL_V2_PATH, SPLIT2_PATH, SPLIT3_PATH } from './cuad.js';
 
 const FOLDS = 5;
 const EPOCHS = 8;
 const RATE = 0.5;
-const CV_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'results', 'cuad-clause-cv.json');
+const V2 = (isMainThread ? process.argv[2] : workerData.version) === 'v2';
+const [SPLIT, OUT, CV] = V2 ? [SPLIT2_PATH, CLAUSE_MODEL_V2_PATH, 'cuad-clause-cv.json'] : [SPLIT3_PATH, CLAUSE_MODEL_PATH, 'cuad-clause-cv3.json'];
+const CV_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'results', CV);
 
 /** Every sentence of every contract with its features and, per clause type, 1 (labelled), 0 or -1 (touches a label: skipped). */
 async function prepare(cuad, titles, clauses) {
@@ -101,7 +104,7 @@ function evaluate({ W, B }, docs, C) {
 
 async function job(fold) {
   const cuad = loadCuad();
-  const { train } = JSON.parse(fs.readFileSync(SPLIT2_PATH, 'utf8'));
+  const { train } = JSON.parse(fs.readFileSync(SPLIT, 'utf8'));
   const clauses = [...cuad.get(train[0]).labels.keys()];
   const docs = await prepare(cuad, train, clauses);
   const model = fit(docs.filter((_, i) => i % FOLDS !== fold), clauses.length);
@@ -110,7 +113,7 @@ async function job(fold) {
 
 const inWorker = (fold) =>
   new Promise((resolve, reject) => {
-    const w = new Worker(fileURLToPath(import.meta.url), { workerData: { fold }, resourceLimits: { maxOldGenerationSizeMb: 3000 } });
+    const w = new Worker(fileURLToPath(import.meta.url), { workerData: { fold, version: process.argv[2] }, resourceLimits: { maxOldGenerationSizeMb: 3000 } });
     w.once('message', resolve);
     w.once('error', reject);
   });
@@ -127,6 +130,7 @@ async function main() {
   const chosen = table.reduce((a, b) => (b.absent_refused - b.answerable_refused > a.absent_refused - a.answerable_refused ? b : a));
 
   const cuad = loadCuad();
+  const { train } = JSON.parse(fs.readFileSync(SPLIT, 'utf8'));
   const clauses = [...cuad.values().next().value.labels].map(([name, l]) => ({ name, question: l.question }));
   const C = clauses.length;
   // 8-bit weights, one scale per clause type.
@@ -136,8 +140,8 @@ async function main() {
     return max / 127;
   });
   const q = Int8Array.from(W, (w, i) => Math.round(w / scales[i % C]));
-  fs.writeFileSync(CLAUSE_MODEL_PATH, JSON.stringify({
-    trainedBy: 'eval/cuad/train-clauses.js', data: 'CUAD v1 (The Atticus Project, CC BY 4.0), 445 training contracts of eval/cuad/split2.json',
+  fs.writeFileSync(OUT, JSON.stringify({
+    trainedBy: 'eval/cuad/train-clauses.js', data: `CUAD v1 (The Atticus Project, CC BY 4.0), ${train.length} training contracts of eval/cuad/${path.basename(SPLIT)}`,
     threshold: chosen.threshold, clauses, scales: scales.map((s) => Number(s.toPrecision(6))), biases: Array.from(B, (b) => Number(b.toPrecision(6))),
     weights: Buffer.from(q.buffer).toString('base64'),
   }) + '\n');

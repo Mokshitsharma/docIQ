@@ -33,3 +33,19 @@ Also reported, without a target: answerable questions wrongly refused, questions
 questions, and all 20 contracts searched together.
 
 final3 is scored once.
+
+## Added after the plan, before any final3 question was written
+
+Developing on the 20 dev contracts and the repository's own question sets led to these choices. No target changed.
+
+- **Matcher:** a small classifier over words and word pairs (`questionModel.js`). A question may go to up to four likely clause
+  types, weighted by how likely each is.
+- **Unknown words:** a question goes to keyword search if the matcher knows less than 65% of its content words, and 300 questions that
+  have nothing to do with contracts were added to its training. Before that, "Who won the world cup?" was taken for a question about
+  the parties. This costs a little on real clause questions and is worth it.
+- **Contracts only:** clause search is skipped for documents that do not look like contracts. Without this rule questions about public rules and standards could be taken
+  over by it; with it, none of 113 were.
+- **No fallback:** when clause search finds no such clause, the question is refused and not passed on to BM25. Trying BM25 afterwards
+  lowered both the refusals of absent clauses (84.0% to 81.9%) and the right passages (92.1% to 91.4%) on dev, with an earlier matcher.
+- **Dev result to beat or miss:** right passage in the top 5 91.4%, absent refused 84.9%, answerable wrongly refused 18.6%
+  (three wordings for each clause of each dev contract; BM25 alone: 67.7%, 95.8%, 79.2%).

@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bm25Tokenize } from './bm25.js';
+import { classifyQuestion } from './questionModel.js';
 
 export const CLAUSE_BITS = 14;
 export const CLAUSE_DIM = 1 << CLAUSE_BITS;
@@ -52,12 +53,13 @@ export function clauseFeatures(sentence, position, ordinal) {
 
 let loaded;
 export function loadClauseModel() {
-  if (!loaded) {
-    const m = JSON.parse(fs.readFileSync(CLAUSE_MODEL_PATH, 'utf8'));
-    const bytes = Buffer.from(m.weights, 'base64');
-    loaded = { ...m, weights: new Int8Array(bytes.buffer, bytes.byteOffset, bytes.length) };
-  }
-  return loaded;
+  return (loaded ||= readClauseModel(CLAUSE_MODEL_PATH));
+}
+
+export function readClauseModel(file) {
+  const m = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const bytes = Buffer.from(m.weights, 'base64');
+  return { ...m, weights: new Int8Array(bytes.buffer, bytes.byteOffset, bytes.length) };
 }
 
 /** Log-odds of every clause type for one sentence. */
@@ -97,8 +99,11 @@ const ALIASES = [
 
 const words = (s) => new Set(bm25Tokenize(s).map((w) => (w.length > 4 ? w.replace(/(?:ies|s)$/, '') : w)));
 
-/** Which clause type a question asks about: { index, terms } or null. */
-export function matchClause(question, m = loadClauseModel()) {
+/**
+ * Which clause type a question asks about: { index, terms, types } or null; types: [{ index, p }], every likely type. The words of the official question decide
+ * first; everyday wording goes to a small classifier (questionModel.js). everyday: false leaves that out.
+ */
+export function matchClause(question, m = loadClauseModel(), { everyday = true, questions } = {}) {
   m.types ||= m.clauses.map((c) => ({ terms: words(c.question), name: words(c.name) }));
   m.df ||= m.types.reduce((df, t) => { for (const w of t.terms) df.set(w, (df.get(w) || 0) + 1); return df; }, new Map());
   const asked = words(question);
@@ -114,17 +119,39 @@ export function matchClause(question, m = loadClauseModel()) {
     }
     // "Does it contain audit rights?": a name of two or more words is enough on its own.
     const named = name.size > 1 && [...name].every((w) => asked.has(w)) ? 0.8 : 0;
-    const share = Math.max(got / all, named, alias === m.clauses[index].name ? 0.8 : 0);
-    if (share >= 0.7 && (!best || share > best.share || (share === best.share && terms.size > best.terms.size))) best = { index, share, terms };
+    // An official question of one or two words ("The date of the contract") would claim every question with "date" in it.
+    const vague = everyday && terms.size < 3 && !question.toLowerCase().includes(m.clauses[index].question.toLowerCase());
+    const share = Math.max(vague ? 0 : got / all, named, alias === m.clauses[index].name ? 0.8 : 0);
+    if (share >= 0.7 && (!best || share > best.share || (share === best.share && terms.size > best.terms.size))) best = { index, share, terms, types: [{ index, p: 1 }] };
   });
-  return best;
+  if (best || !everyday) return best;
+  const guess = classifyQuestion(question, questions);
+  if (!guess) return null;
+  const types = guess.map((t) => ({ index: m.clauses.findIndex((c) => c.name === t.name), p: t.p }));
+  return { index: types[0].index, share: types[0].p, terms: m.types[types[0].index].terms, types };
 }
 
 /** What ranking needs from the chunks of a workspace; built once per content version. */
 export function buildClauseIndex(chunks, m = loadClauseModel()) {
   const openings = new Map(); // document → words of its first chunk
   for (const c of chunks) if (c.ordinal === 0) openings.set(c.docId, words(c.text));
-  return { docIds: chunks.map((c) => c.docId), scores: chunks.map((c) => scoreClauses(c.text, c.ordinal, m)), openings };
+  const docIds = chunks.map((c) => c.docId);
+  const scores = chunks.map((c) => scoreClauses(c.text, c.ordinal, m));
+  return { docIds, scores, openings, contracts: findContracts(docIds, scores, m) };
+}
+
+/**
+ * The documents that look like contracts: parties or a governing law, or two other clause types, found with
+ * even odds or better. A regulation or a manual has none, and clause search would only mislead there.
+ */
+function findContracts(docIds, scores, m) {
+  const best = new Map();
+  scores.forEach((s, i) => {
+    const b = best.get(docIds[i]) || best.set(docIds[i], new Float32Array(s.length).fill(-99)).get(docIds[i]);
+    s.forEach((v, j) => (b[j] = Math.max(b[j], v)));
+  });
+  const telling = ['Parties', 'Governing Law'].map((n) => m.clauses.findIndex((c) => c.name === n));
+  return new Set([...best].filter(([, b]) => telling.some((j) => b[j] >= 0) || b.filter((v) => v >= 0).length >= 2).map(([id]) => id));
 }
 
 /** The document whose opening names what the question names ("In the agreement between A and B: ..."), or null. */
@@ -141,24 +168,32 @@ function namedDocument(question, clause, openings) {
 }
 
 /**
- * Top-k chunks for a question about a clause type, or null if it is about something else.
+ * Top-k chunks for a question about a clause type, or null if it is about something else or no document is
+ * a contract (contractsOnly: false skips that second condition).
  * clause.present is false when no sentence scores above the threshold: the documents have no such clause.
  */
-export function rankClause(question, index, topK = 5, m = loadClauseModel()) {
-  const clause = matchClause(question, m);
+export function rankClause(question, index, topK = 5, m = loadClauseModel(), options) {
+  const clause = matchClause(question, m, options);
   if (!clause) return null;
+  const contractsOnly = options?.contractsOnly ?? true;
+  if (contractsOnly && !index.contracts.size) return null;
   const doc = namedDocument(question, clause, index.openings);
-  const ranked = index.scores
-    .map((s, i) => ({ index: i, z: s[clause.index] }))
-    .filter((r) => doc === null || index.docIds[r.index] === doc)
-    .sort((a, b) => b.z - a.z || a.index - b.index)
-    .slice(0, topK);
-  const present = ranked.length > 0 && ranked[0].z >= m.threshold;
-  return ranked.map((r) => ({
-    index: r.index,
-    score: 1 / (1 + Math.exp(m.threshold - r.z)), // 0.5 = the threshold
-    clause: { index: clause.index, type: m.clauses[clause.index].name, present },
-  }));
+  const sure = (z) => 1 / (1 + Math.exp(m.threshold - z)); // 0.5 = the threshold
+  const { types } = clause;
+  const scored = index.scores
+    .map((s, i) => ({ index: i, z: types.length > 1 ? types.reduce((sum, t) => sum + t.p * sure(s[t.index]), 0) : s[clause.index], s }))
+    .filter((r) => (doc === null || index.docIds[r.index] === doc) && (!contractsOnly || index.contracts.has(index.docIds[r.index])));
+  if (!scored.length) return null; // the question names a document that is not a contract
+  const ranked = [...scored].sort((a, b) => b.z - a.z || a.index - b.index).slice(0, topK);
+  if (types.length === 1) {
+    const present = ranked.length > 0 && ranked[0].z >= m.threshold;
+    return ranked.map((r) => ({ index: r.index, score: sure(r.z), clause: { index: clause.index, type: m.clauses[clause.index].name, present } }));
+  }
+  // Several likely types: the clause is there if the types that have one outweigh those that do not.
+  const has = types.map((t) => scored.some((r) => r.s[t.index] >= m.threshold));
+  const present = types.reduce((sum, t, i) => sum + (has[i] ? t.p : 0), 0) >= 0.5;
+  const shown = types[Math.max(0, has.indexOf(true))].index; // the type to quote
+  return ranked.map((r) => ({ index: r.index, score: r.z, clause: { index: shown, type: m.clauses[shown].name, present } }));
 }
 
 /** The sentences that carry the clause, best first: [{ marker, sentence }]. Used for answers without an LLM. */

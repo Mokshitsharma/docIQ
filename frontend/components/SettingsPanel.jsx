@@ -18,8 +18,9 @@ const FIELDS = [
     key: 'retrievalStrategy',
     label: 'Retrieval strategy',
     type: 'select',
-    options: ['bm25', 'clause', 'hybrid-rrf', 'hybrid', 'vector'],
+    options: ['bm25', 'hybrid-rrf', 'hybrid', 'vector'],
   },
+  { key: 'clauseSearch', label: 'Contract clause search', type: 'toggle' },
   {
     key: 'llmProvider',
     label: 'LLM provider',
@@ -83,13 +84,22 @@ export default function SettingsPanel({ workspaceId }) {
         {FIELDS.map((f) => (
           <div key={f.key}>
             <label className="label">{f.label}</label>
-            {f.type === 'select' ? (
+            {f.type === 'toggle' ? (
+              <select
+                className="input"
+                value={String(draft[f.key] ?? true)}
+                onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value === 'true' }))}
+              >
+                <option value="true">on</option>
+                <option value="false">off</option>
+              </select>
+            ) : f.type === 'select' ? (
               <select
                 className="input"
                 value={draft[f.key] ?? ''}
                 onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))}
               >
-                {f.options.map((o) => (
+                {(f.options.includes(draft[f.key]) || !draft[f.key] ? f.options : [draft[f.key], ...f.options]).map((o) => (
                   <option key={o} value={o}>
                     {o}
                   </option>
