@@ -22,7 +22,7 @@ pinned: false
 <!-- headline -->
 - Right passage in the top 5 for **98.3%** of 58 answerable questions over 5 public documents (development set)
 - Every answer cites its page; questions the documents do not cover are refused
-- **102** automated tests; retrieval takes about **22 ms** (p95)
+- **110** automated tests; retrieval takes about **22 ms** (p95)
 
 [**Live demo**](https://doc-iq-rose.vercel.app) · [**92 s video**](media/docIQ_demo.mp4) · [**Research notes**](docs/RESEARCH_NOTES.md)
 <!-- /headline -->
@@ -124,7 +124,12 @@ Every tunable lives in `workspace.settings` and is editable at runtime via
 `PATCH /api/workspaces/:id/settings` — no redeploy needed:
 
 `chunkSize`, `chunkOverlap`, `topK`, `llmProvider`, `embeddingProvider`,
-`retrievalStrategy` (`bm25` | `hybrid-rrf` | `hybrid` | `vector`), `confidenceThreshold`.
+`retrievalStrategy` (`bm25` | `hybrid-rrf` | `hybrid` | `vector`), `clauseSearch` (on by default), `confidenceThreshold`.
+
+`clauseSearch` answers questions about 41 common contract clauses (governing law, audit rights, non-compete, ...) with a small
+classifier trained on lawyers' labels, if the workspace holds a contract. All other questions use `retrievalStrategy`. On questions in
+everyday words it found the right passage for 82 of 100, against 58 for `bm25`, but it also took over 12 of 60 questions about other
+topics ([test](docs/REAL_DATA_EVAL.md)). `DEFAULT_CLAUSE_SEARCH=false` turns it off for new workspaces.
 
 `embeddingProvider` accepts `local` (default), `minilm` (free local
 all-MiniLM-L6-v2; needs the dev dependency `@huggingface/transformers`) or `gemini`.
