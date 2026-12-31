@@ -1,0 +1,33 @@
+{
+ "settings": {
+  "maxOther": 0.5,
+  "maxUnsure": 0.95,
+  "minPresent": 0.45,
+  "minKnown": 0.3,
+  "maxTypes": 6,
+  "minShare": 0.05
+ },
+ "writtenBy": "openai/gpt-oss-120b, openai/gpt-oss-20b, openai/gpt-oss-safeguard-20b",
+ "five_folds": {
+  "about_a_clause_type": {
+   "questions": 5311,
+   "clause": 0.9454,
+   "unsure": 0.0512,
+   "other": 0.0034,
+   "first_type_right": 0.8861,
+   "among_the_types": 0.9371
+  },
+  "something_else": {
+   "questions": 1772,
+   "clause": 0.0384,
+   "unsure": 0.2111,
+   "other": 0.7506
+  }
+ },
+ "topics_never_seen": {
+  "questions": 672,
+  "clause": 0.1771,
+  "unsure": 0.4241,
+  "other": 0.3988
+ }
+}

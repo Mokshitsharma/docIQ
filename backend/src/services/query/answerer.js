@@ -128,8 +128,10 @@ const REFUSED_CHECK = { status: 'refused', statements: [] };
  * its [n] markers are mapped back to chunks. Only passages the answer cites are returned as
  * citations, and each cited statement is checked against its passages (citationCheck.js).
  *
- * Chunks found by clause search carry `clause.present`, the classifier's decision whether the
- * documents contain the clause. It replaces the threshold and coverage gates, which compare words.
+ * Chunks found by clause search carry `clause.present`, the classifier's judgement whether the documents contain the
+ * clause. It never refuses alone: keyword search (`clause.words`) must fail the threshold or the coverage check too.
+ * For a question that may be about a clause (`unsure`), missing words are no reason to refuse: everyday wording and
+ * contract wording rarely share them. The threshold still holds.
  *
  * refused:  the answer is the refusal text
  * grounded: not refused, and at least one statement is supported by a passage it cites
@@ -150,7 +152,9 @@ export async function generateGroundedAnswer({
 
   // Not enough signal → refuse rather than hallucinate.
   const clause = chunks[0]?.clause;
-  if (chunks.length === 0 || (clause ? !clause.present : topScore < threshold || coverage < minCoverage)) {
+  const wordsFail = (w) => w.score < threshold || w.coverage < minCoverage;
+  const refuse = clause ? !clause.present && (!clause.words || wordsFail(clause.words)) : chunks[0]?.unsure ? topScore < threshold : wordsFail({ score: topScore, coverage });
+  if (chunks.length === 0 || refuse) {
     return { answer: REFUSAL, grounded: false, refused: true, confidence, coverage, citations: [], citationCheck: REFUSED_CHECK, gated: true };
   }
 

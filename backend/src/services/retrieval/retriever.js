@@ -3,7 +3,8 @@ import { getEmbeddingProvider } from '../embedding/index.js';
 import { getVectorStore } from './vectorStore.js';
 import { withEmbeddingCache } from '../cache/index.js';
 import { getKeywordIndex, getClauseIndex } from './keywordIndex.js';
-import { matchClause, rankClause } from './clauseModel.js';
+import { matchClause, rankClause, unsureMatch } from './clauseModel.js';
+import { queryCoverage } from '../query/coverage.js';
 import logger from '../../utils/logger.js';
 
 /**
@@ -18,14 +19,23 @@ import logger from '../../utils/logger.js';
  *   "clause" — "bm25" with clause search on (kept for workspaces that were set to it)
  *
  * clauseSearch (default on): a question about a known contract clause type is answered by a trained
- * classifier (clauseModel.js) that also decides whether the clause exists. The strategy serves all others.
+ * classifier (clauseModel.js) that also judges whether the clause exists. The strategy serves all others. Two marks tell
+ * the caller what may count as a reason to refuse (answerer.js): `clause.words`, what keyword search says about a clause
+ * that seems to be absent, and `unsure`, on the results for a question that may or may not be about a clause.
  *
  * "bm25", "hybrid-rrf" and clause search need a per-workspace keyword index (keywordIndex.js). A workspace
  * too large for the index's memory budget is served without clause search, and with "hybrid" instead of these strategies.
  *
  * Returns chunks hydrated from Mongo, each with a normalised `score` in [0,1].
  */
-export async function retrieve(question, {
+export async function retrieve(question, options = {}) {
+  const { strategy, clauseSearch = strategy === 'clause' } = options;
+  const chunks = await search(question, options);
+  if (!clauseSearch || !chunks.length || chunks[0].clause || !unsureMatch(question)) return chunks;
+  return chunks.map((c) => ({ ...c, unsure: true }));
+}
+
+async function search(question, {
   workspaceId,
   topK = 5,
   strategy = 'vector',
@@ -39,7 +49,12 @@ export async function retrieve(question, {
     if (kw) {
       const index = await getClauseIndex(workspaceId, kw);
       const ranked = rankClause(question, index, topK); // null: the workspace holds no contract
-      if (ranked) return loadRanked(ranked, index.ids, workspaceId);
+      if (ranked) {
+        const chunks = await loadRanked(ranked, index.ids, workspaceId);
+        if (!chunks.length || chunks[0].clause.present) return chunks;
+        const words = keywordSigns(question, await loadRanked(rankBm25(question, kw.index, topK), kw.ids, workspaceId));
+        return chunks.map((c) => ({ ...c, clause: { ...c.clause, words } }));
+      }
     }
   }
   if (strategy === 'bm25' || strategy === 'hybrid-rrf') {
@@ -78,6 +93,9 @@ export async function retrieve(question, {
     score: Number(s.score.toFixed(4)),
   }));
 }
+
+/** What the keyword checks see in keyword results: the best score and how many of the question's words one passage has. */
+export const keywordSigns = (question, chunks) => ({ score: chunks[0]?.score ?? 0, coverage: queryCoverage(question, chunks) });
 
 async function retrieveWithIndex(question, kw, { workspaceId, topK, strategy, embeddingProvider }) {
   let ranked;

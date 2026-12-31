@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bm25Tokenize } from './bm25.js';
-import { classifyQuestion } from './questionModel.js';
+import { classifyQuestion, loadQuestionModel, questionRoute } from './questionModel.js';
 
 export const CLAUSE_BITS = 14;
 export const CLAUSE_DIM = 1 << CLAUSE_BITS;
@@ -137,21 +137,21 @@ export function buildClauseIndex(chunks, m = loadClauseModel()) {
   for (const c of chunks) if (c.ordinal === 0) openings.set(c.docId, words(c.text));
   const docIds = chunks.map((c) => c.docId);
   const scores = chunks.map((c) => scoreClauses(c.text, c.ordinal, m));
-  return { docIds, scores, openings, contracts: findContracts(docIds, scores, m) };
+  return { docIds, scores, openings, contracts: findContracts(docIds, scores, openings, m) };
 }
 
 /**
- * The documents that look like contracts: parties or a governing law, or two other clause types, found with
+ * The documents that look like contracts: the opening says so, or parties or a governing law, or two other clause types, found with
  * even odds or better. A regulation or a manual has none, and clause search would only mislead there.
  */
-function findContracts(docIds, scores, m) {
+function findContracts(docIds, scores, openings, m) {
   const best = new Map();
   scores.forEach((s, i) => {
     const b = best.get(docIds[i]) || best.set(docIds[i], new Float32Array(s.length).fill(-99)).get(docIds[i]);
     s.forEach((v, j) => (b[j] = Math.max(b[j], v)));
   });
   const telling = ['Parties', 'Governing Law'].map((n) => m.clauses.findIndex((c) => c.name === n));
-  return new Set([...best].filter(([, b]) => telling.some((j) => b[j] >= 0) || b.filter((v) => v >= 0).length >= 2).map(([id]) => id));
+  return new Set([...best].filter(([id, b]) => (m.contractsByOpening ?? true) && openings.get(id)?.has('agreement') || telling.some((j) => b[j] >= 0) || b.filter((v) => v >= 0).length >= 2).map(([id]) => id));
 }
 
 /** The document whose opening names what the question names ("In the agreement between A and B: ..."), or null. */
@@ -190,10 +190,18 @@ export function rankClause(question, index, topK = 5, m = loadClauseModel(), opt
     return ranked.map((r) => ({ index: r.index, score: sure(r.z), clause: { index: clause.index, type: m.clauses[clause.index].name, present } }));
   }
   // Several likely types: the clause is there if the types that have one outweigh those that do not.
+  const minPresent = (options?.questions ?? loadQuestionModel()).minPresent; // older models have none
+  const best = types.map((t) => Math.max(...scored.map((r) => r.s[t.index])));
   const has = types.map((t) => scored.some((r) => r.s[t.index] >= m.threshold));
-  const present = types.reduce((sum, t, i) => sum + (has[i] ? t.p : 0), 0) >= 0.5;
+  const present = minPresent ? types.reduce((sum, t, i) => sum + t.p * sure(best[i]), 0) >= minPresent : types.reduce((sum, t, i) => sum + (has[i] ? t.p : 0), 0) >= 0.5;
   const shown = types[Math.max(0, has.indexOf(true))].index; // the type to quote
   return ranked.map((r) => ({ index: r.index, score: r.z, clause: { index: shown, type: m.clauses[shown].name, present } }));
+}
+
+/** May the question be about a clause type, without a match that is certain enough for clause search? */
+export function unsureMatch(question, m = loadClauseModel(), options = {}) {
+  const { everyday = true, questions } = options;
+  return everyday && !matchClause(question, m, options) && questionRoute(question, questions).route === 'unsure';
 }
 
 /** The sentences that carry the clause, best first: [{ marker, sentence }]. Used for answers without an LLM. */

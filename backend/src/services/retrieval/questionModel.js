@@ -31,12 +31,13 @@ export function knownShare(question, m = loadQuestionModel()) {
 
 let loaded;
 export function loadQuestionModel() {
-  if (!loaded) {
-    const m = JSON.parse(fs.readFileSync(QUESTION_MODEL_PATH, 'utf8'));
-    const bytes = Buffer.from(m.weights, 'base64');
-    loaded = { ...m, index: new Map(m.features.map((f, i) => [f, i])), weights: new Int8Array(bytes.buffer, bytes.byteOffset, bytes.length) };
-  }
-  return loaded;
+  return (loaded ||= readQuestionModel(QUESTION_MODEL_PATH));
+}
+
+export function readQuestionModel(file) {
+  const m = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const bytes = Buffer.from(m.weights, 'base64');
+  return { ...m, index: new Map(m.features.map((f, i) => [f, i])), weights: new Int8Array(bytes.buffer, bytes.byteOffset, bytes.length) };
 }
 
 /**
@@ -45,18 +46,30 @@ export function loadQuestionModel() {
  * the caller weighs all of them instead of trusting the first.
  */
 export function classifyQuestion(question, m = loadQuestionModel()) {
-  const K = m.classes.length; // the last class is "something else"
+  const { route, types } = questionRoute(question, m);
+  return route === 'clause' ? types : null;
+}
+
+/**
+ * How sure the match is: { route, types }.
+ *   'clause'  a clause type is likely enough for clause search
+ *   'unsure'  it may be one: keyword search answers, and other words than the document's are no reason to refuse
+ *   'other'   something else: keyword search with all its checks
+ */
+export function questionRoute(question, m = loadQuestionModel()) {
+  const K = m.classes.length;
+  const T = K - 1; // the last class is "something else"
   const known = questionFeatures(question).map((f) => m.index.get(f)).filter((i) => i !== undefined);
-  if (!known.length || knownShare(question, m) < m.minKnown) return null;
+  if (!known.length || knownShare(question, m) < m.minKnown) return { route: 'other' };
   const z = Array.from(m.biases);
   for (const i of known) for (let k = 0; k < K; k++) z[k] += (m.weights[i * K + k] * m.scale) / Math.sqrt(known.length);
   const max = Math.max(...z);
   const e = z.map((v) => Math.exp(v - max));
   const total = e.reduce((a, b) => a + b, 0);
-  if (e[K - 1] / total > m.maxOther) return null;
-  const types = e.slice(0, K - 1).map((v, k) => ({ name: m.classes[k], p: v })).sort((a, b) => b.p - a.p).slice(0, MAX_TYPES);
-  const kept = types.filter((t) => t.p >= 0.1 * types[0].p);
+  const other = e[T] / total;
+  if (other > m.maxOther) return { route: other <= (m.maxUnsure ?? 0) ? 'unsure' : 'other' };
+  const types = e.slice(0, T).map((v, k) => ({ name: m.classes[k], p: v })).sort((a, b) => b.p - a.p).slice(0, m.maxTypes ?? 4);
+  const kept = types.filter((t) => t.p >= (m.minShare ?? 0.1) * types[0].p);
   const sum = kept.reduce((a, t) => a + t.p, 0);
-  return kept.map((t) => ({ name: t.name, p: t.p / sum }));
+  return { route: 'clause', types: kept.map((t) => ({ name: t.name, p: t.p / sum })) };
 }
-const MAX_TYPES = 4;

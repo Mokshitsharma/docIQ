@@ -7,6 +7,7 @@
  *   node eval/cuad/run.js dev2                 # the improved version (clause strategy) on the dev contracts
  *   node eval/cuad/run.js final2               # ... on 20 new contracts, scored once → results/cuad-final2.json
  *   node eval/cuad/run.js final3               # everyday wording on 20 more contracts, scored once (everyday/PLAN.md)
+ *   node eval/cuad/run.js final4               # the same on 40 more contracts, for the fallback (everyday/PLAN4.md)
  *   --embedders local,minilm                   # dev only; minilm downloads a model from huggingface.co
  *
  * Fixed before the first run:
@@ -30,10 +31,11 @@ import { MiniLMEmbeddingProvider } from '../../src/services/embedding/minilm.js'
 import { getLLMProvider } from '../../src/services/llm/index.js';
 import { MemoryVectorStore } from '../../src/services/retrieval/vectorStore.js';
 import { BM25Index } from '../../src/services/retrieval/bm25.js';
-import { rankClause, buildClauseIndex, loadClauseModel, matchClause, readClauseModel } from '../../src/services/retrieval/clauseModel.js';
-import { rankBm25, rankRrf } from '../../src/services/retrieval/retriever.js';
+import { rankClause, buildClauseIndex, loadClauseModel, matchClause, readClauseModel, unsureMatch } from '../../src/services/retrieval/clauseModel.js';
+import { readQuestionModel } from '../../src/services/retrieval/questionModel.js';
+import { keywordSigns, rankBm25, rankRrf } from '../../src/services/retrieval/retriever.js';
 import { generateGroundedAnswer } from '../../src/services/query/answerer.js';
-import { loadCuad, chunkContract, labelPosition, labelShare, squash, CLAUSE_MODEL_V2_PATH, SPLIT_PATH, SPLIT2_PATH, SPLIT3_PATH } from './cuad.js';
+import { loadCuad, chunkContract, labelPosition, labelShare, squash, CLAUSE_MODEL_V2_PATH, CLAUSE_MODEL_V3_PATH, QUESTION_MODEL_V3_PATH, SPLIT_PATH, SPLIT2_PATH, SPLIT3_PATH, SPLIT4_PATH } from './cuad.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const resultPath = (split) => path.join(__dirname, '..', 'results', `cuad-${split}.json`);
@@ -71,16 +73,24 @@ export function sharedQuestion(contract, question) {
   return `In the ${spans('Document Name')[0]}${two.length ? ` between ${two.join(' and ')}` : ''}: ${question}`;
 }
 
-const readSplit = (split) => JSON.parse(fs.readFileSync({ final2: SPLIT2_PATH, final3: SPLIT3_PATH }[split] || SPLIT_PATH, 'utf8'))[split.replace('dev2', 'dev')];
+const readSplit = (split) => JSON.parse(fs.readFileSync({ final2: SPLIT2_PATH, final3: SPLIT3_PATH, final4: SPLIT4_PATH }[split] || SPLIT_PATH, 'utf8'))[split.replace('dev2', 'dev')];
 
-/** The clause model a split is scored with. dev2 and final2 keep version 2, which knew the official wording only. */
-const clauseSetup = (split) => (split === 'final3' ? { model: loadClauseModel(), everyday: true } : split.endsWith('2') ? { model: readClauseModel(CLAUSE_MODEL_V2_PATH), everyday: false, contractsOnly: false } : null);
+/**
+ * The models a split is scored with: final4 the app's, final3 version 3, dev2 and final2 version 2, which knew the official
+ * wording only. Before version 4 the clause score alone could refuse, and only clause scores told what a contract is.
+ */
+function clauseSetup(split) {
+  if (split === 'final4') return { model: loadClauseModel(), everyday: true, fallback: true };
+  if (split === 'final3') return { model: { ...readClauseModel(CLAUSE_MODEL_V3_PATH), contractsByOpening: false }, everyday: true, questions: readQuestionModel(QUESTION_MODEL_V3_PATH) };
+  return split.endsWith('2') ? { model: { ...readClauseModel(CLAUSE_MODEL_V2_PATH), contractsByOpening: false }, everyday: false, contractsOnly: false } : null;
+}
 
-const everydayQuestions = () => JSON.parse(fs.readFileSync(path.join(__dirname, 'everyday', 'questions-final3.json'), 'utf8'));
+const everydayQuestions = (split) => JSON.parse(fs.readFileSync(path.join(__dirname, 'everyday', `questions-${split}.json`), 'utf8'));
+const isEveryday = (split) => ['final3', 'final4'].includes(split);
 
 export function loadQuestions(cuad, split, setting) {
   const s = readSplit(split);
-  const everyday = split === 'final3' ? everydayQuestions().types : null;
+  const everyday = isEveryday(split) ? everydayQuestions(split).types : null;
   const pick = mulberry32(1234);
   return [...s.answerable, ...s.absent].map((id) => {
     const at = id.lastIndexOf('__');
@@ -107,7 +117,15 @@ async function buildIndex(chunks, embedders, clauseModel) {
   const byClause = (q, k) => rankClause(q, clauses, k, clauseModel.model, clauseModel);
   if (clauses) {
     runs.clause = {
-      top5: async (q) => byClause(q, 5)?.map((r) => ({ chunk: { ...chunks[r.index], clause: r.clause }, score: r.score })) ?? keyword.run(q),
+      // As in retriever.js.
+      top5: async (q) => {
+        const found = byClause(q, 5)?.map((r) => ({ chunk: { ...chunks[r.index], clause: r.clause }, score: r.score }));
+        if (!clauseModel.fallback) return found ?? keyword.run(q);
+        const kw = await keyword.run(q);
+        if (!found) return unsureMatch(q, clauseModel.model, clauseModel) ? kw.map((r) => ({ ...r, chunk: { ...r.chunk, unsure: true } })) : kw;
+        const words = keywordSigns(q, kw.map((r) => ({ ...r.chunk, score: r.score })));
+        return found[0].chunk.clause.present ? found : found.map((r) => ({ ...r, chunk: { ...r.chunk, clause: { ...r.chunk.clause, words } } }));
+      },
       fullRanking: (q) => (byClause(q, all) ?? rankBm25(q, bm25, all)).map((r) => r.index),
     };
   }
@@ -231,7 +249,7 @@ function format(result) {
 
 async function main() {
   const [split, ...args] = process.argv.slice(2);
-  if (!['dev', 'final', 'dev2', 'final2', 'final3'].includes(split)) throw new Error('usage: node eval/cuad/run.js <dev|final|dev2|final2|final3> [--check] [--embedders local,minilm]');
+  if (!['dev', 'final', 'dev2', 'final2', 'final3', 'final4'].includes(split)) throw new Error('usage: node eval/cuad/run.js <dev|final|dev2|final2|final3|final4> [--check] [--embedders local,minilm]');
   const out = resultPath(split);
   const check = args.includes('--check');
   if (split.startsWith('final') && !check && fs.existsSync(out)) throw new Error(`${out} exists. A final set is scored once; use --check to verify it.`);
@@ -256,15 +274,16 @@ async function main() {
       Object.keys(result.settings['per-contract']).filter((r) => r !== result.chosen).map((r) => [r, mcnemarExact(hits(result.chosen), hits(r))])
     );
   }
-  if (split === 'final3') {
-    const typeOf = (q) => { const m = matchClause(q); return m && loadClauseModel().clauses[m.index].name; };
-    const { other, writtenBy } = everydayQuestions();
+  if (isEveryday(split)) {
+    const typeOf = (q) => { const m = matchClause(q, clauseModel.model, clauseModel); return m && clauseModel.model.clauses[m.index].name; };
+    const { other, writtenBy } = everydayQuestions(split);
     const asked = loadQuestions(loadCuad(), split, 'per-contract');
-    result.targets = { ...TARGETS, other_taken_for_clause: 0.1 };
+    result.targets = { ...TARGETS, other_taken_for_clause: 0.1, ...(split === 'final4' ? { answerable_refused: 0.15 } : {}) };
     result.questions = {
       writtenBy,
       right_type: rate(asked.map((q) => typeOf(q.question) === q.clause)),
       sent_to_keyword_search: rate(asked.map((q) => typeOf(q.question) === null)),
+      ...(clauseModel.fallback ? { unsure: rate(asked.map((q) => unsureMatch(q.question, clauseModel.model, clauseModel))), other_unsure: rate(other.map((q) => unsureMatch(q, clauseModel.model, clauseModel))) } : {}),
       other_taken_for_clause: rate(other.map((q) => typeOf(q) !== null)),
       wrong: asked.filter((q) => typeOf(q.question) !== q.clause).map((q) => ({ question: q.question, clause: q.clause, taken_for: typeOf(q.question) })),
       other_wrong: other.filter((q) => typeOf(q) !== null).map((q) => ({ question: q, taken_for: typeOf(q) })),

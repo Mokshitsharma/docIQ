@@ -102,7 +102,7 @@ if (set.perTopic) {
   for (let i = 0; i < TOPICS.length; i += 3) {
     const t = TOPICS.slice(i, i + 3).join(' / ');
     if (types[t]) continue;
-    types[t] = await collect(set.model, 3 * set.perTopic, (n) => `Write ${n} different questions that would be typed into a tool that answers questions about one uploaded contract, by ${set.who}.\nSpread them evenly over these topics:\n${TOPICS.slice(i, i + 3).map((x) => `- ${x}`).join('\n')}\nNone may be about any of these topics:\n${clauses.map((c) => `- ${c.name}: ${c.question}`).join('\n')}\nDescribe the situation the way a person would say it, each question with different words.\n${rules}`);
+    types[t] = await collect(set.model, 3 * set.perTopic, (n) => `Write ${n} different questions that would be typed into a tool that answers questions about one uploaded contract, by ${set.who}.\nSpread them evenly over these topics:\n${TOPICS.slice(i, i + 3).map((x) => `- ${x}`).join('\n')}\nNone may be about any of these topics: ${clauses.map((c) => c.name).join('; ')}.\nDescribe the situation the way a person would say it, each question with different words.\n${rules}`);
     fs.writeFileSync(part, JSON.stringify(types));
     console.log(t, types[t].length);
   }
