@@ -164,6 +164,8 @@ function validateSetting(key, value) {
       return ['vector', 'hybrid', 'bm25', 'hybrid-rrf', 'clause'].includes(value)
         ? null
         : 'must be one of vector|hybrid|bm25|hybrid-rrf|clause';
+    case 'clauseSearch':
+      return typeof value === 'boolean' ? null : 'must be true or false';
     case 'llmProvider':
       return ['gemini', 'groq', 'openai', 'extractive'].includes(value)
         ? null

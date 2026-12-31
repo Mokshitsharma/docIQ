@@ -64,6 +64,7 @@ async function computeAnswer({ workspace, question, settings: s, usage, onRetrie
     workspaceId,
     topK: s.topK,
     strategy: s.retrievalStrategy,
+    clauseSearch: s.clauseSearch ?? config.defaults.clauseSearch, // workspaces from before the setting have none
     embeddingProvider: s.embeddingProvider,
     contentVersion: workspace.contentVersion || 0,
   });
@@ -127,7 +128,7 @@ const REFUSED_CHECK = { status: 'refused', statements: [] };
  * its [n] markers are mapped back to chunks. Only passages the answer cites are returned as
  * citations, and each cited statement is checked against its passages (citationCheck.js).
  *
- * Chunks of the "clause" strategy carry `clause.present`, the classifier's decision whether the
+ * Chunks found by clause search carry `clause.present`, the classifier's decision whether the
  * documents contain the clause. It replaces the threshold and coverage gates, which compare words.
  *
  * refused:  the answer is the refusal text
@@ -141,6 +142,7 @@ export async function generateGroundedAnswer({
   minCoverage = 0,
   docNameOf = () => 'doc',
   onToken,
+  clauseModel, // the eval's way to repeat a result of an older model
 }) {
   const topScore = chunks[0]?.score ?? 0;
   const confidence = Number(topScore.toFixed(4));
@@ -155,7 +157,7 @@ export async function generateGroundedAnswer({
   const { prompt, quarantined, passages } = buildPrompt(question, chunks, docNameOf);
   const request = { system: SYSTEM_PROMPT, prompt, temperature: 0.1, maxTokens: 800 };
   // Without an LLM the answer quotes sentences; for a clause question, the ones the classifier found.
-  if (clause && llm.name === 'extractive') request.quotes = clauseQuotes(passages, chunks.map((c) => c.ordinal), clause.index);
+  if (clause && llm.name === 'extractive') request.quotes = clauseQuotes(passages, chunks.map((c) => c.ordinal), clause.index, 3, clauseModel);
   const stream = onToken && llm.stream ? new StreamFilter(chunks, SYSTEM_PROMPT) : null;
   let raw = '';
   if (stream) {

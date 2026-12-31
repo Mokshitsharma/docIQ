@@ -14,6 +14,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const DATA_PATH = path.join(__dirname, 'data', 'CUADv1.json');
 export const SPLIT_PATH = path.join(__dirname, 'split.json');
 export const SPLIT2_PATH = path.join(__dirname, 'split2.json');
+export const CLAUSE_MODEL_V2_PATH = path.join(__dirname, 'models', 'clause-model-v2.json'); // the model scored on final2
 export const SPLIT3_PATH = path.join(__dirname, 'split3.json');
 
 const SEED = 1234;

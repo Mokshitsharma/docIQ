@@ -122,6 +122,9 @@ export const config = {
     topK: num(process.env.DEFAULT_TOP_K, 5),
     // vector | hybrid | bm25 | hybrid-rrf. bm25 had the best dev-split hit@5 with the `local` embedder (README, Evaluation).
     retrievalStrategy: process.env.DEFAULT_RETRIEVAL_STRATEGY || 'bm25',
+    // Questions about one of the 41 known contract clause types go to clause search (clauseModel.js), others to the
+    // strategy above. DEFAULT_CLAUSE_SEARCH=false turns it off; a workspace can override it (settings.clauseSearch).
+    clauseSearch: bool(process.env.DEFAULT_CLAUSE_SEARCH, true),
     confidenceThreshold: num(process.env.DEFAULT_CONFIDENCE_THRESHOLD, 0.15),
     // Refuse when the best chunk covers less than this share of the question's idf-weighted terms.
     // Chosen on the dev split only (eval/tune-gate.js → eval/results/gate-tuning.json).

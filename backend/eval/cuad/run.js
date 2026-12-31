@@ -6,6 +6,7 @@
  *   node eval/cuad/run.js <dev|final> --check  # re-run and fail if the result differs from the committed file
  *   node eval/cuad/run.js dev2                 # the improved version (clause strategy) on the dev contracts
  *   node eval/cuad/run.js final2               # ... on 20 new contracts, scored once → results/cuad-final2.json
+ *   node eval/cuad/run.js final3               # everyday wording on 20 more contracts, scored once (everyday/PLAN.md)
  *   --embedders local,minilm                   # dev only; minilm downloads a model from huggingface.co
  *
  * Fixed before the first run:
@@ -29,10 +30,10 @@ import { MiniLMEmbeddingProvider } from '../../src/services/embedding/minilm.js'
 import { getLLMProvider } from '../../src/services/llm/index.js';
 import { MemoryVectorStore } from '../../src/services/retrieval/vectorStore.js';
 import { BM25Index } from '../../src/services/retrieval/bm25.js';
-import { rankClause, buildClauseIndex } from '../../src/services/retrieval/clauseModel.js';
+import { rankClause, buildClauseIndex, loadClauseModel, matchClause, readClauseModel } from '../../src/services/retrieval/clauseModel.js';
 import { rankBm25, rankRrf } from '../../src/services/retrieval/retriever.js';
 import { generateGroundedAnswer } from '../../src/services/query/answerer.js';
-import { loadCuad, chunkContract, labelPosition, labelShare, squash, SPLIT_PATH, SPLIT2_PATH } from './cuad.js';
+import { loadCuad, chunkContract, labelPosition, labelShare, squash, CLAUSE_MODEL_V2_PATH, SPLIT_PATH, SPLIT2_PATH, SPLIT3_PATH } from './cuad.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const resultPath = (split) => path.join(__dirname, '..', 'results', `cuad-${split}.json`);
@@ -70,15 +71,23 @@ export function sharedQuestion(contract, question) {
   return `In the ${spans('Document Name')[0]}${two.length ? ` between ${two.join(' and ')}` : ''}: ${question}`;
 }
 
-const readSplit = (split) => JSON.parse(fs.readFileSync(split === 'final2' ? SPLIT2_PATH : SPLIT_PATH, 'utf8'))[split.replace('dev2', 'dev')];
+const readSplit = (split) => JSON.parse(fs.readFileSync({ final2: SPLIT2_PATH, final3: SPLIT3_PATH }[split] || SPLIT_PATH, 'utf8'))[split.replace('dev2', 'dev')];
+
+/** The clause model a split is scored with. dev2 and final2 keep version 2, which knew the official wording only. */
+const clauseSetup = (split) => (split === 'final3' ? { model: loadClauseModel(), everyday: true } : split.endsWith('2') ? { model: readClauseModel(CLAUSE_MODEL_V2_PATH), everyday: false, contractsOnly: false } : null);
+
+const everydayQuestions = () => JSON.parse(fs.readFileSync(path.join(__dirname, 'everyday', 'questions-final3.json'), 'utf8'));
 
 export function loadQuestions(cuad, split, setting) {
   const s = readSplit(split);
+  const everyday = split === 'final3' ? everydayQuestions().types : null;
+  const pick = mulberry32(1234);
   return [...s.answerable, ...s.absent].map((id) => {
     const at = id.lastIndexOf('__');
     const contract = cuad.get(id.slice(0, at));
     const clause = id.slice(at + 2);
-    const { question, spans } = contract.labels.get(clause);
+    const { question: official, spans } = contract.labels.get(clause);
+    const question = everyday ? everyday[clause][Math.floor(pick() * everyday[clause].length)] : official;
     return {
       id, clause, contract, spans,
       answerable: spans.length > 0,
@@ -94,11 +103,12 @@ async function buildIndex(chunks, embedders, clauseModel) {
   const all = chunks.length;
   const { bm25: keyword } = makeRetrievers(chunks, bm25, null);
   const runs = { bm25: { top5: (q) => keyword.run(q), fullRanking: (q) => rankBm25(q, bm25, all).map((r) => r.index) } };
-  const clauses = clauseModel ? buildClauseIndex(chunks) : null;
+  const clauses = clauseModel ? buildClauseIndex(chunks, clauseModel.model) : null;
+  const byClause = (q, k) => rankClause(q, clauses, k, clauseModel.model, clauseModel);
   if (clauses) {
     runs.clause = {
-      top5: async (q) => rankClause(q, clauses)?.map((r) => ({ chunk: { ...chunks[r.index], clause: r.clause }, score: r.score })) ?? keyword.run(q),
-      fullRanking: (q) => (rankClause(q, clauses, all) ?? rankBm25(q, bm25, all)).map((r) => r.index),
+      top5: async (q) => byClause(q, 5)?.map((r) => ({ chunk: { ...chunks[r.index], clause: r.clause }, score: r.score })) ?? keyword.run(q),
+      fullRanking: (q) => (byClause(q, all) ?? rankBm25(q, bm25, all)).map((r) => r.index),
     };
   }
   for (const [name, embedder] of Object.entries(embedders)) {
@@ -124,10 +134,11 @@ async function askOne(q, index, run, llm, clauseModel) {
   const out = await generateGroundedAnswer({
     question: q.question,
     chunks: ranked.map((r) => ({ ...r.chunk, score: r.score })),
-    llm, threshold: THRESHOLD, minCoverage: MIN_COVERAGE, docNameOf: (c) => c.docId,
+    llm, threshold: THRESHOLD, minCoverage: MIN_COVERAGE, docNameOf: (c) => c.docId, clauseModel: clauseModel?.model,
   });
   const row = { id: q.id, contract: q.contract.title, clause: q.clause, answerable: q.answerable, refused: out.refused, gated: out.gated, coverage: out.coverage, topScore: out.confidence };
   if (!q.answerable) return row;
+  if (clauseModel?.everyday) row.question = q.question;
   if (clauseModel) row.citesLabel = out.citations.some((c) => share(c.chunk) === 1);
   const full = index.runs[run].fullRanking;
   const depth = full ? firstRelevantRank((await full(q.question)).map((i) => share(index.chunks[i]) === 1)) : null;
@@ -158,7 +169,7 @@ export function summarize(rows) {
   };
 }
 
-export async function runSplit(split, { embedders = {}, only = null, clauseModel = false } = {}) {
+export async function runSplit(split, { embedders = {}, only = null, clauseModel = null } = {}) {
   const cuad = loadCuad();
   const { contracts } = readSplit(split);
   const llm = getLLMProvider('extractive');
@@ -220,7 +231,7 @@ function format(result) {
 
 async function main() {
   const [split, ...args] = process.argv.slice(2);
-  if (!['dev', 'final', 'dev2', 'final2'].includes(split)) throw new Error('usage: node eval/cuad/run.js <dev|final|dev2|final2> [--check] [--embedders local,minilm]');
+  if (!['dev', 'final', 'dev2', 'final2', 'final3'].includes(split)) throw new Error('usage: node eval/cuad/run.js <dev|final|dev2|final2|final3> [--check] [--embedders local,minilm]');
   const out = resultPath(split);
   const check = args.includes('--check');
   if (split.startsWith('final') && !check && fs.existsSync(out)) throw new Error(`${out} exists. A final set is scored once; use --check to verify it.`);
@@ -231,7 +242,7 @@ async function main() {
     only = JSON.parse(fs.readFileSync(resultPath('dev'), 'utf8')).chosen;
     names = [only.split(':')[1] || 'local'];
   }
-  const clauseModel = split.endsWith('2');
+  const clauseModel = clauseSetup(split);
   if (clauseModel) {
     // The improved version, the app default and the retriever chosen for "final", on the same questions.
     only = split === 'final2' ? ['clause', 'bm25', JSON.parse(fs.readFileSync(resultPath('dev'), 'utf8')).chosen] : ['clause', 'bm25'];
@@ -244,6 +255,21 @@ async function main() {
     result.chosenVsOthers = Object.fromEntries(
       Object.keys(result.settings['per-contract']).filter((r) => r !== result.chosen).map((r) => [r, mcnemarExact(hits(result.chosen), hits(r))])
     );
+  }
+  if (split === 'final3') {
+    const typeOf = (q) => { const m = matchClause(q); return m && loadClauseModel().clauses[m.index].name; };
+    const { other, writtenBy } = everydayQuestions();
+    const asked = loadQuestions(loadCuad(), split, 'per-contract');
+    result.targets = { ...TARGETS, other_taken_for_clause: 0.1 };
+    result.questions = {
+      writtenBy,
+      right_type: rate(asked.map((q) => typeOf(q.question) === q.clause)),
+      sent_to_keyword_search: rate(asked.map((q) => typeOf(q.question) === null)),
+      other_taken_for_clause: rate(other.map((q) => typeOf(q) !== null)),
+      wrong: asked.filter((q) => typeOf(q.question) !== q.clause).map((q) => ({ question: q.question, clause: q.clause, taken_for: typeOf(q.question) })),
+      other_wrong: other.filter((q) => typeOf(q) !== null).map((q) => ({ question: q, taken_for: typeOf(q) })),
+    };
+    console.log(JSON.stringify(result.questions, null, 1));
   }
   print(result);
   if (result.chosen) console.log(`\nchosen on dev: ${result.chosen}`);

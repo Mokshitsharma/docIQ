@@ -1,7 +1,7 @@
 {
   "name": "heldout-qa",
   "version": 1,
-  "description": "Held-out questions over the 4 public-domain documents in eval/corpus-heldout, none of which are in the development corpus. Written by an AI model (Claude) from the document text and committed before any retrieval or answer run on them. Not written or checked by a domain expert or by real users. Questions use everyday wording where possible. Same format and scoring as public-docs-qa.json.",
+  "description": "Held-out questions over the 4 public-domain documents in eval/corpus-heldout, none of which are in the development corpus. Written by an AI model from the document text and committed before any retrieval or answer run on them. Not written or checked by a domain expert or by real users. Questions use everyday wording where possible. Same format and scoring as public-docs-qa.json.",
   "cases": [
     { "id": "ho-ftc-01", "docId": "ftc-safeguards", "question": "How soon after finding out about a data breach do we have to tell the FTC?", "evidence": ["no later than 30 days after discovery of the event"], "answers": ["30 days after discovery"] },
     { "id": "ho-ftc-02", "docId": "ftc-safeguards", "question": "How many customers must be affected before an incident has to be reported to the Commission?", "evidence": ["involves the information of at least 500 consumers"], "answers": ["500 consumers"] },
