@@ -35,6 +35,8 @@ Targets, contracts and question wording were fixed in advance ([plan](../backend
 questions from the clause types without seeing a contract, after the app was finished, and nothing was edited or dropped. The truth is
 still the lawyers' marks. It was scored once.
 
+- **Wrong refusals.** 43 of the 100 answerable everyday questions were refused although the contract answers them (`bm25`: 94 of 100).
+  No target was set for this in the plan.
 - **Why it missed.** Only about half of the questions were sent to the right clause type first. The matcher learned from one LLM's wording
   and met another's: cross-validation on its own training questions gave 75%, not 54%. Liability limits ("the highest amount I am
   responsible for") and audit rights ("review your books") were missed most often.

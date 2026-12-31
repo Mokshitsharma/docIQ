@@ -27,6 +27,16 @@ pinned: false
 [**Live demo**](https://doc-iq-rose.vercel.app) · [**92 s video**](media/docIQ_demo.mp4) · [**Research notes**](docs/RESEARCH_NOTES.md)
 <!-- /headline -->
 
+## Tested on real data
+
+Real contracts from [CUAD](https://www.atticusprojectai.org/cuad), labelled by lawyers. Covers CUAD's 41 clause types only. Each test used 20 contracts the app had
+not seen and was scored once. The right passage was in the top 5 for:
+
+- **97 of 100 with CUAD's own questions** (95% interval 91.5 to 99.4%)
+- **82 of 100 with everyday wording, against 58 for keyword search** (95% interval 73.0 to 89.0%)
+
+Known limits are in the [report](docs/REAL_DATA_EVAL.md).
+
 ## Problem statement
 
 Legal, finance and compliance teams spend hours searching long contracts and invoices for one clause, date or
