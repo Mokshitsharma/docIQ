@@ -3,7 +3,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startApp, FIXTURE_MSA } from './helpers.js';
 import fs from 'node:fs';
-import { buildClauseIndex, matchClause, loadClauseModel, rankClause } from '../src/services/retrieval/clauseModel.js';
+import { buildClauseIndex, matchClause, loadClauseModel, rankClause, unsureMatch } from '../src/services/retrieval/clauseModel.js';
 
 const typeOf = (q) => {
   const m = matchClause(q);
@@ -27,9 +27,30 @@ test('everyday wording maps to the clause type; other questions do not', () => {
 
 test('everyday wording without any legal term is recognised by the question classifier', () => {
   assert.equal(typeOf("Which state's rules apply if we end up in a fight over this contract?"), 'Governing Law');
-  assert.equal(typeOf('Can they look through our books to check the numbers?'), 'Audit Rights');
+  assert.equal(typeOf('Are we allowed to inspect their books and records?'), 'Audit Rights');
   const m = loadClauseModel();
-  assert.equal(matchClause('Can they look through our books to check the numbers?', m, { everyday: false }), null);
+  assert.equal(matchClause("Which state's rules apply if we end up in a fight over this contract?", m, { everyday: false }), null);
+});
+
+test('an unsure match is left to keyword search, and only where a document calls itself an agreement', () => {
+  const q = 'Can they look through our books to check the numbers?';
+  const index = (text) => buildClauseIndex([{ docId: 'd', ordinal: 0, text }]);
+  assert.equal(typeOf(q), null);
+  assert.equal(unsureMatch(q, index('This Services Agreement is made by Acme Inc. and Beta LLC.')), true);
+  assert.equal(unsureMatch(q, index('Coffee machine. Fill the water tank before the first use.')), false);
+  assert.equal(unsureMatch('How do I reset my password?', index('This Services Agreement is made by Acme Inc. and Beta LLC.')), false);
+});
+
+test('the clause score alone never refuses, and an unsure question is not refused for its words', async () => {
+  const { generateGroundedAnswer } = await import('../src/services/query/answerer.js'); // reads the config: after startApp
+  const llm = { name: 'fake', complete: async () => 'Yes, once a year [1].' };
+  const refused = async (marks, score = 0.9) => (await generateGroundedAnswer({ question: 'zebra umbrella', chunks: [{ text: 'Audits happen once a year.', score, ordinal: 0, ...marks }], llm, minCoverage: 0.3 })).refused;
+  const clause = { index: 0, type: 'Audit Rights', present: false };
+  assert.equal(await refused({ clause: { ...clause, words: { score: 0.6, coverage: 0.8 } } }), false);
+  assert.equal(await refused({ clause: { ...clause, words: { score: 0.6, coverage: 0.1 } } }), true);
+  assert.equal(await refused({}), true);
+  assert.equal(await refused({ unsure: true }), false);
+  assert.equal(await refused({ unsure: true }, 0.05), true);
 });
 
 test('clause search leaves documents that are not contracts alone', () => {

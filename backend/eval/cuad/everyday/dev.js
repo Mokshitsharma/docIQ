@@ -15,18 +15,19 @@ import { keywordSigns, rankBm25 } from '../../../src/services/retrieval/retrieve
 import { buildClauseIndex, loadClauseModel, matchClause, rankClause, unsureMatch } from '../../../src/services/retrieval/clauseModel.js';
 import { loadQuestionModel } from '../../../src/services/retrieval/questionModel.js';
 
+const ANY_CONTRACT = { agreements: new Set(['contract']) }; // routes are computed once
 const json = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const cuad = loadCuad();
 const m = loadClauseModel();
 const { types, other } = json(path.join(path.dirname(fileURLToPath(import.meta.url)), 'questions-final3.json'));
 const asked = Object.entries(types).flatMap(([clause, qs]) => qs.map((q) => ({ q, clause })));
 const base = loadQuestionModel();
-const grid = [0.4, 0.5, 0.6].flatMap((maxOther) => [maxOther, 0.9, 0.95].flatMap((maxUnsure) => [0.4, 0.45, 0.5, 0.55].map((minPresent) => ({ maxOther, maxUnsure, minPresent }))));
+const grid = [0.5, 0.55, 0.6].flatMap((maxOther) => [maxOther, 0.9, 0.95].flatMap((maxUnsure) => [0.45, 0.5, 0.55].map((minPresent) => ({ maxOther, maxUnsure, minPresent }))));
 const settings = [{ maxOther: base.maxOther, maxUnsure: base.maxUnsure, minPresent: base.minPresent }, ...grid];
 const n = settings.map(() => ({ present: 0, hit: 0, refused: 0, absent: 0, absentRefused: 0 }));
 const titles = [json(SPLIT_PATH).dev, json(SPLIT_PATH).final, json(SPLIT2_PATH).final2, json(SPLIT3_PATH).final3].flatMap((s) => s.contracts);
 const options = settings.map((s) => ({ questions: { ...base, ...s } }));
-const routes = options.map((o) => asked.map(({ q }) => (matchClause(q, m, o) ? 'clause' : unsureMatch(q, m, o) ? 'unsure' : 'other')));
+const routes = options.map((o) => asked.map(({ q }) => (matchClause(q, m, o) ? 'clause' : unsureMatch(q, ANY_CONTRACT, m, o) ? 'unsure' : 'other')));
 for (const title of titles) {
   const contract = cuad.get(title);
   const chunks = await chunkContract(contract);
@@ -41,7 +42,7 @@ for (const title of titles) {
     let shared; // the ranking does not depend on the settings, only present does
     settings.forEach((s, i) => {
       const r = routes[i][a] === 'clause' ? rankClause(q, index, 5, m, options[i]) : null;
-      const refused = r ? !r[0].clause.present && wordsFail : routes[i][a] === 'unsure' ? words.score < 0.15 : wordsFail;
+      const refused = r ? !r[0].clause.present && wordsFail : routes[i][a] === 'unsure' && index.agreements.size ? words.score < 0.15 : wordsFail;
       if (at.length) {
         n[i].present++;
         n[i].hit += r ? (shared ??= hits(r)) : hits(kw);
@@ -57,5 +58,5 @@ const pct = (a, b) => Number(((100 * a) / b).toFixed(1));
 console.log(`${n[0].present} answerable, ${n[0].absent} absent; first row: the settings of the app`);
 console.table(settings.map((s, i) => ({
   ...s, top5: pct(n[i].hit, n[i].present), wronglyRefused: pct(n[i].refused, n[i].present), absentRefused: pct(n[i].absentRefused, n[i].absent),
-  unrelatedToClause: pct(other.filter((q) => matchClause(q, m, options[i])).length, other.length), unrelatedUnsure: pct(other.filter((q) => unsureMatch(q, m, options[i])).length, other.length),
+  unrelatedToClause: pct(other.filter((q) => matchClause(q, m, options[i])).length, other.length), unrelatedUnsure: pct(other.filter((q) => unsureMatch(q, ANY_CONTRACT, m, options[i])).length, other.length),
 })));

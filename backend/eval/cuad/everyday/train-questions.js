@@ -20,7 +20,7 @@ const RATE = 0.3;
 const L2 = 1e-4;
 const OTHER_WEIGHT = 4; // a question about something else sent to clause search costs more than the reverse
 /** Chosen with dev.js: see its table in docs/REAL_DATA_EVAL.md. */
-const SETTINGS = { maxOther: 0.5, maxUnsure: 0.95, minPresent: 0.45, minKnown: 0.3, maxTypes: 6, minShare: 0.05 };
+const SETTINGS = { maxOther: 0.55, maxUnsure: 0.95, minPresent: 0.5, minKnown: 0.3, maxTypes: 6, minShare: 0.05 };
 const NONE = 'something else';
 const CV_PATH = path.join(DIR, '../../results/cuad-questions-cv4.json');
 

@@ -4,6 +4,7 @@ import { getVectorStore } from './vectorStore.js';
 import { withEmbeddingCache } from '../cache/index.js';
 import { getKeywordIndex, getClauseIndex } from './keywordIndex.js';
 import { matchClause, rankClause, unsureMatch } from './clauseModel.js';
+import { questionRoute } from './questionModel.js';
 import { queryCoverage } from '../query/coverage.js';
 import logger from '../../utils/logger.js';
 
@@ -31,7 +32,9 @@ import logger from '../../utils/logger.js';
 export async function retrieve(question, options = {}) {
   const { strategy, clauseSearch = strategy === 'clause' } = options;
   const chunks = await search(question, options);
-  if (!clauseSearch || !chunks.length || chunks[0].clause || !unsureMatch(question)) return chunks;
+  if (!clauseSearch || !chunks.length || chunks[0].clause || questionRoute(question).route !== 'unsure') return chunks;
+  const kw = await getKeywordIndex(options.workspaceId, options.contentVersion);
+  if (!kw || !unsureMatch(question, await getClauseIndex(options.workspaceId, kw))) return chunks;
   return chunks.map((c) => ({ ...c, unsure: true }));
 }
 

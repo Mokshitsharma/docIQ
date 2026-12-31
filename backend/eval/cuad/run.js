@@ -33,8 +33,9 @@ import { MemoryVectorStore } from '../../src/services/retrieval/vectorStore.js';
 import { BM25Index } from '../../src/services/retrieval/bm25.js';
 import { rankClause, buildClauseIndex, loadClauseModel, matchClause, readClauseModel, unsureMatch } from '../../src/services/retrieval/clauseModel.js';
 import { readQuestionModel } from '../../src/services/retrieval/questionModel.js';
-import { keywordSigns, rankBm25, rankRrf } from '../../src/services/retrieval/retriever.js';
+import { rankBm25, rankRrf } from '../../src/services/retrieval/retriever.js';
 import { generateGroundedAnswer } from '../../src/services/query/answerer.js';
+import { appSearch } from './everyday/app-search.js';
 import { loadCuad, chunkContract, labelPosition, labelShare, squash, CLAUSE_MODEL_V2_PATH, CLAUSE_MODEL_V3_PATH, QUESTION_MODEL_V3_PATH, SPLIT_PATH, SPLIT2_PATH, SPLIT3_PATH, SPLIT4_PATH } from './cuad.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -86,6 +87,7 @@ function clauseSetup(split) {
 }
 
 const everydayQuestions = (split) => JSON.parse(fs.readFileSync(path.join(__dirname, 'everyday', `questions-${split}.json`), 'utf8'));
+const ANY_CONTRACT = { agreements: new Set(['contract']) }; // to look at the questions alone
 const isEveryday = (split) => ['final3', 'final4'].includes(split);
 
 export function loadQuestions(cuad, split, setting) {
@@ -117,14 +119,9 @@ async function buildIndex(chunks, embedders, clauseModel) {
   const byClause = (q, k) => rankClause(q, clauses, k, clauseModel.model, clauseModel);
   if (clauses) {
     runs.clause = {
-      // As in retriever.js.
       top5: async (q) => {
-        const found = byClause(q, 5)?.map((r) => ({ chunk: { ...chunks[r.index], clause: r.clause }, score: r.score }));
-        if (!clauseModel.fallback) return found ?? keyword.run(q);
-        const kw = await keyword.run(q);
-        if (!found) return unsureMatch(q, clauseModel.model, clauseModel) ? kw.map((r) => ({ ...r, chunk: { ...r.chunk, unsure: true } })) : kw;
-        const words = keywordSigns(q, kw.map((r) => ({ ...r.chunk, score: r.score })));
-        return found[0].chunk.clause.present ? found : found.map((r) => ({ ...r, chunk: { ...r.chunk, clause: { ...r.chunk.clause, words } } }));
+        if (clauseModel.fallback) return appSearch(q, { chunks, bm25, clauses, model: clauseModel.model, options: clauseModel }).map(({ score, ...chunk }) => ({ chunk, score }));
+        return byClause(q, 5)?.map((r) => ({ chunk: { ...chunks[r.index], clause: r.clause }, score: r.score })) ?? keyword.run(q);
       },
       fullRanking: (q) => (byClause(q, all) ?? rankBm25(q, bm25, all)).map((r) => r.index),
     };
@@ -283,7 +280,7 @@ async function main() {
       writtenBy,
       right_type: rate(asked.map((q) => typeOf(q.question) === q.clause)),
       sent_to_keyword_search: rate(asked.map((q) => typeOf(q.question) === null)),
-      ...(clauseModel.fallback ? { unsure: rate(asked.map((q) => unsureMatch(q.question, clauseModel.model, clauseModel))), other_unsure: rate(other.map((q) => unsureMatch(q, clauseModel.model, clauseModel))) } : {}),
+      ...(clauseModel.fallback ? { unsure: rate(asked.map((q) => unsureMatch(q.question, ANY_CONTRACT, clauseModel.model, clauseModel))), other_unsure: rate(other.map((q) => unsureMatch(q, ANY_CONTRACT, clauseModel.model, clauseModel))) } : {}),
       other_taken_for_clause: rate(other.map((q) => typeOf(q) !== null)),
       wrong: asked.filter((q) => typeOf(q.question) !== q.clause).map((q) => ({ question: q.question, clause: q.clause, taken_for: typeOf(q.question) })),
       other_wrong: other.filter((q) => typeOf(q) !== null).map((q) => ({ question: q, taken_for: typeOf(q) })),
