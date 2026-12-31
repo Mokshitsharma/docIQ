@@ -1,10 +1,11 @@
 /**
  * Trains the clause model of the app (src/services/retrieval/clauseModel.js) on the lawyers' labels.
  *
- *   node eval/cuad/train-clauses.js     # → src/services/retrieval/clause-model.json, results/cuad-clause-cv3.json
+ *   node eval/cuad/train-clauses.js     # → src/services/retrieval/clause-model.json, results/cuad-clause-cv4.json
+ *   node eval/cuad/train-clauses.js v3  # the model scored on final3 → models/clause-model-v3.json, results/cuad-clause-cv3.json
  *   node eval/cuad/train-clauses.js v2  # the model scored on final2 → models/clause-model-v2.json, results/cuad-clause-cv.json
  *
- * Only the "train" contracts of split3.json (v2: split2.json) are used: none of the dev and final contracts
+ * Only the "train" contracts of split4.json (v3: split3.json, v2: split2.json) are used: none of the dev and final contracts
  * drawn so far, and no near-copy of them. The refusal threshold comes from 5-fold cross-validation on the train contracts:
  * the value with the highest (absent refused + answerable not refused).
  */
@@ -14,13 +15,13 @@ import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { CLAUSE_DIM, CLAUSE_MODEL_PATH, clauseSentences, clauseFeatures } from '../../src/services/retrieval/clauseModel.js';
 import { mulberry32 } from '../lib/metrics.js';
-import { loadCuad, chunkContract, labelPosition, CLAUSE_MODEL_V2_PATH, SPLIT2_PATH, SPLIT3_PATH } from './cuad.js';
+import { loadCuad, chunkContract, labelPosition, CLAUSE_MODEL_V2_PATH, CLAUSE_MODEL_V3_PATH, SPLIT2_PATH, SPLIT3_PATH, SPLIT4_PATH } from './cuad.js';
 
 const FOLDS = 5;
 const EPOCHS = 8;
 const RATE = 0.5;
-const V2 = (isMainThread ? process.argv[2] : workerData.version) === 'v2';
-const [SPLIT, OUT, CV] = V2 ? [SPLIT2_PATH, CLAUSE_MODEL_V2_PATH, 'cuad-clause-cv.json'] : [SPLIT3_PATH, CLAUSE_MODEL_PATH, 'cuad-clause-cv3.json'];
+const VERSIONS = { v2: [SPLIT2_PATH, CLAUSE_MODEL_V2_PATH, 'cuad-clause-cv.json'], v3: [SPLIT3_PATH, CLAUSE_MODEL_V3_PATH, 'cuad-clause-cv3.json'] };
+const [SPLIT, OUT, CV] = VERSIONS[isMainThread ? process.argv[2] : workerData.version] || [SPLIT4_PATH, CLAUSE_MODEL_PATH, 'cuad-clause-cv4.json'];
 const CV_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'results', CV);
 
 /** Every sentence of every contract with its features and, per clause type, 1 (labelled), 0 or -1 (touches a label: skipped). */
