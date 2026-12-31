@@ -44,7 +44,8 @@ async function ask(model, prompt) {
         method: 'POST',
         signal: AbortSignal.timeout(60_000),
         headers: { authorization: `Bearer ${process.env.GROQ_API_KEY}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ model, temperature: 0.9, max_completion_tokens: 5000, reasoning_effort: model.startsWith('openai/') ? 'low' : 'none', messages: [{ role: 'user', content: prompt }] }),
+        body: JSON.stringify({ model, temperature: 0.9, max_completion_tokens: model.startsWith('qwen/') ? 450 : 5000, // qwen: Groq allows 1,000 output tokens per minute
+        reasoning_effort: model.startsWith('openai/') ? 'low' : 'none', messages: [{ role: 'user', content: prompt }] }),
       });
     } catch {
       await sleep(5000); // a lost or silent connection
@@ -71,7 +72,7 @@ const lines = (text) => [...new Set(text.split('\n').map((l) => l.replace(/^\s*(
 
 async function collect(model, n, prompt) {
   let out = [];
-  for (let i = 0; i < 20 && out.length < n; i++) out = [...new Set([...out, ...lines(await ask(model, prompt(Math.min(50, n - out.length), out))).filter((q) => !seen.has(q.toLowerCase()))])];
+  for (let i = 0; i < 20 && out.length < n; i++) out = [...new Set([...out, ...lines(await ask(model, prompt(Math.min(model.startsWith('qwen/') ? 20 : 50, n - out.length), out))).filter((q) => !seen.has(q.toLowerCase()))])];
   if (out.length < n) throw new Error(`only ${out.length} of ${n} questions`);
   return out.slice(0, n);
 }
