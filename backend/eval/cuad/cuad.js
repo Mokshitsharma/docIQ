@@ -1,7 +1,7 @@
 /**
  * CUAD v1: loading, the fixed random selection, and the position of the lawyers' labels in the chunks.
  *
- *   node eval/cuad/cuad.js     # rebuilds split.json, split2.json and split3.json from the seed; fails if they differ from the committed files
+ *   node eval/cuad/cuad.js     # rebuilds split.json and split2.json to split4.json from the seed; fails if they differ from the committed files
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,6 +16,7 @@ export const SPLIT_PATH = path.join(__dirname, 'split.json');
 export const SPLIT2_PATH = path.join(__dirname, 'split2.json');
 export const CLAUSE_MODEL_V2_PATH = path.join(__dirname, 'models', 'clause-model-v2.json'); // the model scored on final2
 export const SPLIT3_PATH = path.join(__dirname, 'split3.json');
+export const SPLIT4_PATH = path.join(__dirname, 'split4.json');
 
 const SEED = 1234;
 const CONTRACTS = 20;
@@ -83,14 +84,14 @@ function drawContracts(cuad, count = 2 * CONTRACTS) {
 }
 
 /** Simple random samples: 100 labelled and 40 empty contract/clause pairs of the split's 20 contracts. */
-function drawQuestions(cuad, contracts, name, i) {
+function drawQuestions(cuad, contracts, name, i, answerable = ANSWERABLE, absent = ABSENT) {
   const pairs = contracts.flatMap((title) => [...cuad.get(title).labels].map(([clause, l]) => ({ id: `${title}__${clause}`, present: l.spans.length > 0 })));
   const pick = (present, n, k) => {
     const pool = pairs.filter((p) => p.present === present).map((p) => p.id);
     if (pool.length < n) throw new Error(`${name}: only ${pool.length} questions with present=${present}`);
     return shuffle(pool, SEED + 1 + i * 2 + k).slice(0, n);
   };
-  return { contracts, answerable: pick(true, ANSWERABLE, 0), absent: pick(false, ABSENT, 1) };
+  return { contracts, answerable: pick(true, answerable, 0), absent: pick(false, absent, 1) };
 }
 
 export function buildSplit(cuad) {
@@ -113,8 +114,13 @@ export function buildSplit3(cuad) {
   return buildLaterSplit(cuad, 'final3', 3);
 }
 
-function buildLaterSplit(cuad, name, i) {
-  const { order, drawn } = drawContracts(cuad, (i + 1) * CONTRACTS);
+/** Fallback test (everyday/PLAN4.md): the next 40 contracts, with twice the questions. */
+export function buildSplit4(cuad) {
+  return buildLaterSplit(cuad, 'final4', 4, 2);
+}
+
+function buildLaterSplit(cuad, name, i, size = 1) {
+  const { order, drawn } = drawContracts(cuad, (i + size) * CONTRACTS);
   const used = new Set(order);
   const nearCopies = [];
   const train = [...cuad.keys()].sort().filter((title) => {
@@ -124,7 +130,7 @@ function buildLaterSplit(cuad, name, i) {
     if (copy) nearCopies.push(title);
     return !copy;
   });
-  return { seed: SEED, [name]: drawQuestions(cuad, order.slice(i * CONTRACTS), name, i), excludedNearCopies: nearCopies, train };
+  return { seed: SEED, [name]: drawQuestions(cuad, order.slice(i * CONTRACTS), name, i, size * ANSWERABLE, size * ABSENT), excludedNearCopies: nearCopies, train };
 }
 
 /**
@@ -162,7 +168,7 @@ export function labelShare(chunk, title, positions) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const cuad = loadCuad();
-  for (const [file, build] of [[SPLIT_PATH, buildSplit], [SPLIT2_PATH, buildSplit2], [SPLIT3_PATH, buildSplit3]]) {
+  for (const [file, build] of [[SPLIT_PATH, buildSplit], [SPLIT2_PATH, buildSplit2], [SPLIT3_PATH, buildSplit3], [SPLIT4_PATH, buildSplit4]]) {
     const text = JSON.stringify(build(cuad), null, 2) + '\n';
     if (!fs.existsSync(file)) {
       fs.writeFileSync(file, text);
