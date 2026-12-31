@@ -29,13 +29,11 @@ pinned: false
 
 ## Tested on real data
 
-Real contracts from [CUAD](https://www.atticusprojectai.org/cuad), labelled by lawyers. Covers CUAD's 41 clause types only. Each test used 20 contracts the app had
-not seen and was scored once. The right passage was in the top 5 for:
+Real contracts from [CUAD](https://www.atticusprojectai.org/cuad), labelled by lawyers. Covers CUAD's 41 clause types only. Each test used contracts the app had
+not seen and was scored once.
 
-- **97 of 100 with CUAD's own questions** (95% interval 91.5 to 99.4%)
-- **82 of 100 with everyday wording, against 58 for keyword search** (95% interval 73.0 to 89.0%)
-
-Known limits are in the [report](docs/REAL_DATA_EVAL.md).
+- With **CUAD's own questions** on 20 unseen contracts, the right passage was in the top 5 for **97 of 100** (95% interval 91.5 to 99.4%).
+- With everyday wording on 40 more unseen contracts, the right passage was in the top 5 for **180 of 200** (90%), against 123 for keyword search. Known limits are in the [report](docs/REAL_DATA_EVAL.md).
 
 ## Problem statement
 
