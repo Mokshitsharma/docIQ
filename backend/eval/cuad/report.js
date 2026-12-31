@@ -16,7 +16,7 @@ const cell = (m) => (m.n ? `${m.k}/${m.n} = ${pct(m.rate)}% [${m.ci95.map(pct).j
 const verdict = (m, target) => (m.rate >= target ? 'PASS' : 'FAIL');
 const table = (head, rows) => [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.join(' | ')} |`)].join('\n');
 const NAMES = { 'per-contract': 'one contract', shared: 'all 20 contracts' };
-const [dev, final, final2, final3] = ['dev', 'final', 'final2', 'final3'].map(read);
+const [dev, final, final2, final3, final4] = ['dev', 'final', 'final2', 'final3', 'final4'].map(read);
 const cuad = loadCuad();
 
 function targets(result, run) {
@@ -58,19 +58,22 @@ function worst(result, run) {
   }));
 }
 
-function everyday() {
-  const m = final3.settings['per-contract'].clause.metrics;
-  const other = final3.questions.other_taken_for_clause;
+function everyday(result) {
+  const m = result.settings['per-contract'].clause.metrics;
+  const other = result.questions.other_taken_for_clause;
   const row = (name, x, target, ok) => [name, target, cell(x), `**${ok ? 'PASS' : 'FAIL'}**`];
   return table(['Measure (one contract)', 'Target', 'Result [95% interval]', ''], [
-    row('Right passage in top 5', m.hit_at_5, 'at least 85%', m.hit_at_5.rate >= final3.targets.hit_at_5),
-    row('Absent clause refused', m.absent_refused, 'at least 75%', m.absent_refused.rate >= final3.targets.absent_refused),
-    row('Question on none of the 41 types wrongly sent to clause search', other, 'at most 10%', other.rate <= final3.targets.other_taken_for_clause),
+    row('Right passage in top 5', m.hit_at_5, 'at least 85%', m.hit_at_5.rate >= result.targets.hit_at_5),
+    row('Absent clause refused', m.absent_refused, 'at least 75%', m.absent_refused.rate >= result.targets.absent_refused),
+    row('Question on none of the 41 types wrongly sent to clause search', other, 'at most 10%', other.rate <= result.targets.other_taken_for_clause),
+    ...(result.targets.answerable_refused ? [row('Answerable question wrongly refused', m.answerable_refused, 'at most 15%', m.answerable_refused.rate <= result.targets.answerable_refused)] : []),
   ]);
 }
 
 const blocks = {
-  FINAL3_TARGETS: everyday(),
+  FINAL4_TARGETS: everyday(final4),
+  FINAL4_COMPARE: `${compare(final4).replaceAll('all 20 contracts', 'all 40 contracts')}\n\nQuestions sent to the right clause type first: ${cell(final4.questions.right_type)}. Not sent to clause search: ${cell(final4.questions.sent_to_keyword_search)}, most of them as "unsure" (${cell(final4.questions.unsure)}). Of the questions about none of the types, ${cell(final4.questions.other_unsure)} were unsure.`,
+  FINAL3_TARGETS: everyday(final3),
   FINAL3_COMPARE: `${compare(final3)}\n\nQuestions sent to the right clause type first: ${cell(final3.questions.right_type)}. Sent to keyword search: ${cell(final3.questions.sent_to_keyword_search)}.`,
   FINAL2_TARGETS: targets(final2, 'clause'),
   FINAL2_COMPARE: compare(final2),

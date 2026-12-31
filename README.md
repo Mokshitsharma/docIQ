@@ -137,9 +137,9 @@ Every tunable lives in `workspace.settings` and is editable at runtime via
 `retrievalStrategy` (`bm25` | `hybrid-rrf` | `hybrid` | `vector`), `clauseSearch` (on by default), `confidenceThreshold`.
 
 `clauseSearch` answers questions about 41 common contract clauses (governing law, audit rights, non-compete, ...) with a small
-classifier trained on lawyers' labels, if the workspace holds a contract. All other questions use `retrievalStrategy`. On questions in
-everyday words it found the right passage for 82 of 100, against 58 for `bm25`, but it also took over 12 of 60 questions about other
-topics ([test](docs/REAL_DATA_EVAL.md)). `DEFAULT_CLAUSE_SEARCH=false` turns it off for new workspaces.
+classifier trained on lawyers' labels, if the workspace holds a contract. All other questions, and those it is unsure about, use `retrievalStrategy`. On unseen contracts and
+questions in everyday words it found the right passage for 180 of 200, against 123 for `bm25`. It still refused 45 of those 200 and took over 18 of
+120 questions about other topics ([test and limits](docs/REAL_DATA_EVAL.md)). `DEFAULT_CLAUSE_SEARCH=false` turns it off for new workspaces.
 
 `embeddingProvider` accepts `local` (default), `minilm` (free local
 all-MiniLM-L6-v2; needs the dev dependency `@huggingface/transformers`) or `gemini`.

@@ -1,14 +1,53 @@
 # docIQ on real contracts (CUAD v1)
 
-Truth is what the lawyers of the Atticus Project marked in the contracts. The questions are CUAD's own, except in final3, where an LLM reworded them.
+Truth is what the lawyers of the Atticus Project marked in the contracts. The questions are CUAD's own, except in final3 and final4, where an LLM reworded them.
 The tables are generated from the result files by `eval/cuad/report.js`.
 
 ## Result
 
 **Version 1, the best existing retrieval setting on dev (`hybrid` with MiniLM), missed the search target.** After that the app
 was improved, and **version 2 passed both targets on 20 new contracts**, scored once, with CUAD's official question wording.
-Version 2 was opt-in. **Version 3, now the app default, also takes everyday wording. It missed two of its three targets** on 20 more new contracts,
+Version 2 was opt-in. **Version 3 also takes everyday wording. It missed two of its three targets** on 20 more new contracts,
 but found and answered far more than `bm25` on the same questions.
+
+**Version 4 falls back to keyword search when it is unsure. It met two of its four targets** on 40 new contracts, scored once. The two it
+missed, wrong refusals and wrongly routed questions, are lower than with version 3 but still too high.
+
+### Version 4 with everyday questions on unseen contracts (final4)
+
+<!-- FINAL4_TARGETS -->
+| Measure (one contract) | Target | Result [95% interval] |  |
+|---|---|---|---|
+| Right passage in top 5 | at least 85% | 180/200 = 90.0% [85.0–93.8] | **PASS** |
+| Absent clause refused | at least 75% | 64/80 = 80.0% [69.6–88.1] | **PASS** |
+| Question on none of the 41 types wrongly sent to clause search | at most 10% | 18/120 = 15.0% [9.1–22.7] | **FAIL** |
+| Answerable question wrongly refused | at most 15% | 45/200 = 22.5% [16.9–28.9] | **FAIL** |
+<!-- /FINAL4_TARGETS -->
+
+<!-- FINAL4_COMPARE -->
+| Searched in | Retriever | Top 5 | Top 1 | Absent refused | Answerable wrongly refused |
+|---|---|---|---|---|---|
+| one contract | clause | 180/200 = 90.0% [85.0–93.8] | 153/200 = 76.5% [70.0–82.2] | 64/80 = 80.0% [69.6–88.1] | 45/200 = 22.5% [16.9–28.9] |
+| one contract | bm25 | 123/200 = 61.5% [54.4–68.3] | 48/200 = 24.0% [18.3–30.5] | 80/80 = 100.0% [95.5–100.0] | 189/200 = 94.5% [90.4–97.2] |
+| all 40 contracts | clause | 166/200 = 83.0% [77.1–87.9] | 131/200 = 65.5% [58.5–72.1] | 35/80 = 43.8% [32.7–55.3] | 15/200 = 7.5% [4.3–12.1] |
+| all 40 contracts | bm25 | 111/200 = 55.5% [48.3–62.5] | 52/200 = 26.0% [20.1–32.7] | 58/80 = 72.5% [61.4–81.9] | 99/200 = 49.5% [42.4–56.6] |
+
+Questions sent to the right clause type first: 185/280 = 66.1% [60.2–71.6]. Not sent to clause search: 33/280 = 11.8% [8.3–16.2], most of them as "unsure" (31/280 = 11.1% [7.6–15.3]). Of the questions about none of the types, 54/120 = 45.0% [35.9–54.4] were unsure.
+<!-- /FINAL4_COMPARE -->
+
+Targets, contracts and the way of writing questions were fixed in advance ([plan](../backend/eval/cuad/everyday/PLAN4.md)). The questions were
+written after the app was finished, and none was edited or dropped. final3 and final4 use different contracts and questions, so the two
+versions are not compared on the same data.
+
+- **Development data was kinder.** There, the chosen settings gave 15.2% wrong refusals and 8.3% wrong routing. The settings were tuned to those
+  questions, so a worse result on new ones was likely.
+- **The second sign before a refusal is weak.** A clause question is refused only if the clause score is low and keyword search also fails its
+  own check. That check failed for 94.5% of the answerable questions here too, so it rarely prevents a wrong refusal.
+- **An unsure question is no longer refused for its words.** Keyword search answers it, so without an LLM it may quote a passage that does not
+  answer the question. This applied to 45% of the questions about none of the 41 types; the quality of those answers was not measured.
+- **Searching all contracts at once refuses too little:** 43.8% of absent clauses, down from 67.5% for version 3 on its own data. If one of 40 contracts
+  scores high for a clause, the question about another contract is answered.
+- final4 is used up.
 
 ### Version 3 with everyday questions on unseen contracts (final3)
 
@@ -111,6 +150,17 @@ If a question names one of several contracts, only that contract is searched.
 It was trained on 445 other CUAD contracts. None is in a test set, and near-copies of test contracts were removed.
 The refusal threshold comes from cross-validation on those 445 contracts (`eval/results/cuad-clause-cv.json`).
 
+## What changed in version 4
+
+- **Three routes.** A sure match goes to clause search. An unsure one goes to keyword search and is not refused for using other words than the
+  contract. Anything else goes to the workspace's normal strategy with all its checks.
+- **The clause score alone never refuses.** Keyword search must also fail its score or word check.
+- **More training questions:** 7,083 instead of 1,930, by three LLMs, 672 of them on 41 everyday contract topics outside the clause types.
+- **Contracts are recognised by their opening too** ("agreement" in the first 60 words). The clause scores alone missed 5 of 80.
+- On the 113 questions about public rules, standards and a policy, results are the same with clause search on and off.
+- The settings were chosen with `eval/cuad/everyday/dev.js` on 80 used-up contracts and the final3 questions. The version 3 models are kept, and the
+  final3 result still repeats exactly.
+
 ## What changed in version 3
 
 - **On by default.** If a question matches a clause type and the workspace holds a contract, clause search answers it; any other question goes to the
@@ -130,7 +180,7 @@ The refusal threshold comes from cross-validation on those 445 contracts (`eval/
 ## Limits
 
 - Clause search helps with the **41 CUAD clause types only**.
-- final2 uses CUAD's official question wording. The everyday wording of final3 comes from an LLM, not from real people.
+- final2 uses CUAD's official question wording. The everyday wording of final3 and final4 comes from an LLM, not from real people.
 - CUAD contracts are English contracts from US SEC filings, read here as plain text. Scans and other kinds of contracts are not tested.
 - 40 absent-clause questions give wide intervals, and most clause types have only a few questions.
 - In the "all 20 contracts" setting the question names the contract by its labelled title and parties. For the clause types
@@ -309,6 +359,7 @@ Order: passage missed, absent clause answered, wrong refusal.
 cd backend && npm ci
 node eval/cuad/download.js                                # CUAD, about 18 MB
 node eval/cuad/cuad.js                                    # check the selection against the seed
+node eval/cuad/run.js final4 --check                      # version 4, everyday wording, on unseen contracts
 node eval/cuad/run.js final3 --check                      # version 3, everyday wording, on unseen contracts
 node eval/cuad/run.js final2 --check                      # version 2 on unseen contracts
 node eval/cuad/run.js final --check                       # version 1
