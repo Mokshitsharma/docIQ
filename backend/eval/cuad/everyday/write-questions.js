@@ -29,11 +29,12 @@ async function ask(model, prompt) {
     try {
       res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
+        signal: AbortSignal.timeout(60_000),
         headers: { authorization: `Bearer ${process.env.GROQ_API_KEY}`, 'content-type': 'application/json' },
         body: JSON.stringify({ model, temperature: 0.9, max_completion_tokens: 5000, reasoning_effort: model.startsWith('openai/') ? 'low' : 'none', messages: [{ role: 'user', content: prompt }] }),
       });
     } catch {
-      await sleep(5000); // a lost connection
+      await sleep(5000); // a lost or silent connection
       continue;
     }
     if (res.status === 429 || res.status >= 500) {
@@ -43,7 +44,11 @@ async function ask(model, prompt) {
       continue;
     }
     if (!res.ok) throw new Error(`Groq ${res.status}: ${(await res.text()).slice(0, 300)}`);
-    return (await res.json()).choices[0].message.content;
+    try {
+      return (await res.json()).choices[0].message.content;
+    } catch {
+      continue; // the connection broke while reading
+    }
   }
   throw new Error('Groq: too many retries');
 }
