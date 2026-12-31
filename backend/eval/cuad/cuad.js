@@ -1,7 +1,7 @@
 /**
  * CUAD v1: loading, the fixed random selection, and the position of the lawyers' labels in the chunks.
  *
- *   node eval/cuad/cuad.js     # rebuilds split.json and split2.json from the seed; fails if they differ from the committed files
+ *   node eval/cuad/cuad.js     # rebuilds split.json, split2.json and split3.json from the seed; fails if they differ from the committed files
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,6 +14,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const DATA_PATH = path.join(__dirname, 'data', 'CUADv1.json');
 export const SPLIT_PATH = path.join(__dirname, 'split.json');
 export const SPLIT2_PATH = path.join(__dirname, 'split2.json');
+export const SPLIT3_PATH = path.join(__dirname, 'split3.json');
 
 const SEED = 1234;
 const CONTRACTS = 20;
@@ -103,7 +104,16 @@ export function buildSplit(cuad) {
  * that are not near-copies of any contract in them.
  */
 export function buildSplit2(cuad) {
-  const { order, drawn } = drawContracts(cuad, 3 * CONTRACTS);
+  return buildLaterSplit(cuad, 'final2', 2);
+}
+
+/** Everyday-wording test (everyday/PLAN.md): the next 20 contracts, taken out of the training contracts of split2. */
+export function buildSplit3(cuad) {
+  return buildLaterSplit(cuad, 'final3', 3);
+}
+
+function buildLaterSplit(cuad, name, i) {
+  const { order, drawn } = drawContracts(cuad, (i + 1) * CONTRACTS);
   const used = new Set(order);
   const nearCopies = [];
   const train = [...cuad.keys()].sort().filter((title) => {
@@ -113,7 +123,7 @@ export function buildSplit2(cuad) {
     if (copy) nearCopies.push(title);
     return !copy;
   });
-  return { seed: SEED, final2: drawQuestions(cuad, order.slice(2 * CONTRACTS), 'final2', 2), excludedNearCopies: nearCopies, train };
+  return { seed: SEED, [name]: drawQuestions(cuad, order.slice(i * CONTRACTS), name, i), excludedNearCopies: nearCopies, train };
 }
 
 /**
@@ -151,7 +161,7 @@ export function labelShare(chunk, title, positions) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const cuad = loadCuad();
-  for (const [file, build] of [[SPLIT_PATH, buildSplit], [SPLIT2_PATH, buildSplit2]]) {
+  for (const [file, build] of [[SPLIT_PATH, buildSplit], [SPLIT2_PATH, buildSplit2], [SPLIT3_PATH, buildSplit3]]) {
     const text = JSON.stringify(build(cuad), null, 2) + '\n';
     if (!fs.existsSync(file)) {
       fs.writeFileSync(file, text);
